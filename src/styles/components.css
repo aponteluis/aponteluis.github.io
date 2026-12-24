@@ -1,0 +1,70 @@
+/* Navigation */
+.brand {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.nav-list {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.nav-list a {
+  transition: color 0.15s ease;
+}
+
+.nav-list a:hover,
+.nav-list a[aria-current='page'] {
+  color: var(--text);
+}
+
+/* Home section */
+.home-kicker {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.home-title {
+  margin-top: 0.35rem;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.home-lead {
+  margin-top: 0.9rem;
+  max-width: 56ch;
+  color: var(--muted);
+}
+
+.home-actions {
+  margin-top: 1.5rem;
+}
+
+/* Borderless social links */
+.social-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.15rem;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  transition: color 0.15s ease;
+}
+
+.icon-btn:hover {
+  color: var(--text);
+}

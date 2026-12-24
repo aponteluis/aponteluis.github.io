@@ -1,8 +1,15 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import MainLayout from '../layouts/MainLayout.astro';
+import SocialBar from '../components/SocialBar.astro';
 ---
 
-<BaseLayout title="Luis Aponte — Portfolio">
-  <h1>Hi, I'm Luis.</h1>
-  <p>Test</p>
-</BaseLayout>
+<MainLayout>
+  <section class="home">
+    <p class="home-kicker">#</p>
+    <h1 class="home-title">#</h1>
+    <p class="home-lead">#</p>
+    <div class="home-actions">
+      <SocialBar iconOnly />
+    </div>
+  </section>
+</MainLayout>
