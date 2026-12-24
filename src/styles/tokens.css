@@ -4,11 +4,16 @@
   --text: #ededed;
   --muted: #8a8a8e;
 
-  /* Typography */
+  /* Base Typography */
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --text-sm: 0.8125rem;
   --text-base: 0.9375rem;
-  --text-lg: 1.5rem;
+
+  /* Home Hero Scale (main section only) */
+  --hero-kicker: 1rem;
+  --hero-title: clamp(2.1rem, 5vw, 2.85rem);
+  --hero-lead: 1.0625rem;
+  --hero-icon: 20px;
 
   /* Layout & Spacing */
   --container: 720px;

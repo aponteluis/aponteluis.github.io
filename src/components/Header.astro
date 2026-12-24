@@ -5,20 +5,22 @@ const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
 ---
 
 <header class="site-header">
-  <nav class="container site-nav" aria-label="Main navigation">
+  <nav class="container site-nav" aria-label="Navegación principal">
     <a href="/" class="brand">{SITE.brand}</a>
-    <ul class="nav-list">
-      {SITE.nav.map(({ label, href }) => {
-        const isActive =
-          href === '/' ? currentPath === '/' : currentPath.startsWith(href);
-        return (
-          <li>
-            <a href={href} aria-current={isActive ? 'page' : undefined}>
-              {label}
-            </a>
-          </li>
-        );
-      })}
-    </ul>
+    {SITE.nav.length > 0 && (
+      <ul class="nav-list">
+        {SITE.nav.map(({ label, href }) => {
+          const isActive =
+            href === '/' ? currentPath === '/' : currentPath.startsWith(href);
+          return (
+            <li>
+              <a href={href} aria-current={isActive ? 'page' : undefined}>
+                {label}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    )}
   </nav>
 </header>
