@@ -1,23 +1,30 @@
 :root {
-  /* Palette */
   --bg: #0e0e0f;
   --text: #ededed;
   --muted: #8a8a8e;
+  --bg-nav: rgba(14, 14, 15, 0.78);
 
-  /* Base Typography */
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --text-base: 0.9375rem;
+  --text-md: 1.0625rem;
+  --text-lg: clamp(1.25rem, 2.2vw, 1.5rem);
 
-  /* Home Hero Scale (main section only) */
-  --hero-kicker: 1rem;
-  --hero-title: clamp(2.1rem, 5vw, 2.85rem);
+  --hero-kicker: 0.95rem;
+  --hero-title: clamp(2.35rem, 5.5vw, 3.25rem);
   --hero-lead: 1.0625rem;
-  --hero-icon: 20px;
+  --hero-icon: 19px;
 
-  /* Layout & Spacing */
-  --container: 720px;
-  --gutter: 1.5rem;
-  --space-bar: 1.75rem;
-  --space-main: clamp(3.5rem, 10vh, 6.5rem);
+  --container: 760px;
+  --gutter: clamp(1.25rem, 4vw, 2rem);
+  --space-bar: 1.35rem;
+  --space-section: clamp(4.75rem, 10vw, 7rem);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-intro: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --dur-fast: 450ms;
+  --dur-base: 750ms;
+  --dur-reveal: 1600ms;
+  --dur-intro: 1600ms;
 }

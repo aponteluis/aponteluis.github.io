@@ -33,13 +33,74 @@ const { title = SITE.title, description = SITE.description } = Astro.props;
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if ('scrollRestoration' in history) {
+          history.scrollRestoration = 'manual';
+        }
+        window.scrollTo(0, 0);
+        document.documentElement.classList.add('intro-lock');
+      }
+    </script>
     <title>{title}</title>
   </head>
   <body>
     <Header />
-    <main class="container site-main">
+    <main class="site-main">
       <slot />
     </main>
     <Footer />
+
+    <script>
+      const root = document.documentElement;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const unlockScroll = () => {
+        root.classList.remove('intro-lock');
+      };
+
+      if (root.classList.contains('intro-lock')) {
+        const lastIntroEl = document.querySelector<HTMLElement>('.hero > :last-child');
+        if (lastIntroEl) {
+          lastIntroEl.addEventListener('animationend', unlockScroll, { once: true });
+        }
+        window.setTimeout(unlockScroll, 5400);
+      }
+
+      const homeTrigger = document.querySelector<HTMLButtonElement>('[data-scroll-top]');
+      homeTrigger?.addEventListener('click', () => {
+        window.scrollTo({
+          top: 0,
+          behavior: reducedMotion ? 'auto' : 'smooth',
+        });
+      });
+
+      const header = document.querySelector<HTMLElement>('.site-header');
+      const syncScrollState = () => {
+        if (!header) return;
+        header.dataset.scrolled = window.scrollY > 24 ? 'true' : 'false';
+      };
+
+      syncScrollState();
+      window.addEventListener('scroll', syncScrollState, { passive: true });
+
+      const revealEls = document.querySelectorAll<HTMLElement>('.reveal');
+      if ('IntersectionObserver' in window && revealEls.length > 0) {
+        const revealObserver = new IntersectionObserver(
+          (entries, obs) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              entry.target.classList.add('is-visible');
+              obs.unobserve(entry.target);
+            }
+          },
+          { threshold: 0.08, rootMargin: '0px 0px -30px 0px' },
+        );
+        revealEls.forEach((el) => revealObserver.observe(el));
+      } else {
+        revealEls.forEach((el) => el.classList.add('is-visible'));
+      }
+    </script>
   </body>
 </html>

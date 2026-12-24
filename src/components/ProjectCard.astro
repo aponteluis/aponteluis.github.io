@@ -1,0 +1,52 @@
+---
+interface Props {
+  year: string;
+  title: string;
+  summary: string;
+  tags: readonly string[];
+  href?: string;
+  delayClass?: string;
+}
+
+const {
+  year,
+  title,
+  summary,
+  tags,
+  href,
+  delayClass = '',
+} = Astro.props;
+---
+
+{href ? (
+  <a href={href} class:list={['project-item', 'reveal', delayClass]}>
+    <div class="project-head">
+      <h3 class="project-title">
+        <span>{title}</span>
+        <span class="project-arrow" aria-hidden="true">&#8599;</span>
+      </h3>
+      <span class="project-year">{year}</span>
+    </div>
+    <p class="project-summary">{summary}</p>
+    <ul class="project-tags" aria-label="Tecnologías">
+      {tags.map((tag) => (
+        <li>{tag}</li>
+      ))}
+    </ul>
+  </a>
+) : (
+  <article class:list={['project-item', 'reveal', delayClass]}>
+    <div class="project-head">
+      <h3 class="project-title">
+        <span>{title}</span>
+      </h3>
+      <span class="project-year">{year}</span>
+    </div>
+    <p class="project-summary">{summary}</p>
+    <ul class="project-tags" aria-label="Tecnologías">
+      {tags.map((tag) => (
+        <li>{tag}</li>
+      ))}
+    </ul>
+  </article>
+)}

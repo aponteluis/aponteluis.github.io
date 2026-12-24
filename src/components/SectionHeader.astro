@@ -1,0 +1,14 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+  align?: 'left' | 'right' | 'center';
+}
+
+const { title, description, align = 'left' } = Astro.props;
+---
+
+<div class:list={['section-header', 'reveal', align !== 'left' && `section-header--${align}`]}>
+  <h2 class="section-title">{title}</h2>
+  {description && <p class="section-desc">{description}</p>}
+</div>

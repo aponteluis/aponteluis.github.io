@@ -1,10 +1,5 @@
 export type SocialIcon = 'github' | 'linkedin' | 'facebook' | 'mail';
 
-export interface NavItem {
-  label: string;
-  href: string;
-}
-
 export interface SocialItem {
   icon: SocialIcon;
   label: string;
@@ -13,11 +8,9 @@ export interface SocialItem {
 
 export const SITE = {
   title: 'apo',
-  brand: 'Bienvenido',
+  brand: 'Aponte Luis',
   description: 'Portafolio de Aponte Luis',
-  nav: [
-    // { label: 'Historia', href: '/historia' },
-  ] as NavItem[],
+  email: 'aponte.lo@outlook.com',
   socials: [
     { icon: 'github', label: 'GitHub', href: 'https://github.com/aponteluis' },
     { icon: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/in/aponted' },

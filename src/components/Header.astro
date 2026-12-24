@@ -1,26 +1,13 @@
 ---
-import { SITE } from '../config/site';
-
-const currentPath = Astro.url.pathname.replace(/\/$/, '') || '/';
 ---
 
 <header class="site-header">
-  <nav class="container site-nav" aria-label="Navegación principal">
-    <a href="/" class="brand">{SITE.brand}</a>
-    {SITE.nav.length > 0 && (
-      <ul class="nav-list">
-        {SITE.nav.map(({ label, href }) => {
-          const isActive =
-            href === '/' ? currentPath === '/' : currentPath.startsWith(href);
-          return (
-            <li>
-              <a href={href} aria-current={isActive ? 'page' : undefined}>
-                {label}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    )}
+  <nav class="container site-nav" aria-label="Principal">
+    <button type="button" class="brand" data-scroll-top aria-label="Inicio">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5" />
+        <polygon points="15.8 8.2 13.5 13.5 8.2 15.8 10.5 10.5 15.8 8.2" />
+      </svg>
+    </button>
   </nav>
 </header>
