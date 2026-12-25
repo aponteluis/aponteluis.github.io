@@ -68,9 +68,10 @@ const {
         }
 
         if (isReload) {
-          window.scrollTo(0, 0);
-          window.addEventListener('DOMContentLoaded', () => window.scrollTo(0, 0), { once: true });
-          window.addEventListener('load', () => window.scrollTo(0, 0), { once: true });
+          const resetScroll = () => window.scrollTo({ top: 0, behavior: 'instant' });
+          resetScroll();
+          window.addEventListener('DOMContentLoaded', resetScroll, { once: true });
+          window.addEventListener('load', resetScroll, { once: true });
         }
 
         if (!isHome) {
