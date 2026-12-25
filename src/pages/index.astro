@@ -3,6 +3,7 @@ import MainLayout from '../layouts/MainLayout.astro';
 import SocialBar from '../components/SocialBar.astro';
 import SectionHeader from '../components/SectionHeader.astro';
 import ProjectCard from '../components/ProjectCard.astro';
+import SaturnOrbit from '../components/SaturnOrbit.astro';
 import { SITE } from '../config/site';
 
 const stack = [
@@ -76,18 +77,20 @@ const contactLinks = (['mail', 'linkedin'] as const)
   .filter((item): item is (typeof SITE.socials)[number] => item !== undefined);
 ---
 
-<MainLayout>
-  <section class="container hero">
-    <p class="hero-kicker">Halo, soy</p>
-    <h1 class="hero-title">Aponte Luis</h1>
-    <p class="hero-lead">México</p>
-    <p class="hero-desc">
-      Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do eiusmod tempor.
-    </p>
-    <div class="hero-socials">
-      <SocialBar iconOnly />
-    </div>
-  </section>
+<MainLayout isHome>
+  <SaturnOrbit>
+    <section class="container hero">
+      <p class="hero-kicker">Halo, soy</p>
+      <h1 class="hero-title">Aponte Luis</h1>
+      <p class="hero-lead">México</p>
+      <p class="hero-desc">
+        Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do eiusmod tempor.
+      </p>
+      <div class="hero-socials">
+        <SocialBar iconOnly />
+      </div>
+    </section>
+  </SaturnOrbit>
 
   <section class="section">
     <div class="container">

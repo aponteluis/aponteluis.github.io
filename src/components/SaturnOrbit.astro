@@ -1,0 +1,361 @@
+---
+import { ORBIT_ITEMS } from '../config/orbit';
+
+const itemsJson = JSON.stringify(
+  ORBIT_ITEMS.map(({ label, description }) => ({ label, description })),
+);
+---
+
+<div class="saturn-stage" data-saturn-root>
+  <ul class="saturn-layer" aria-label="Intereses y herramientas">
+    {ORBIT_ITEMS.map((item, index) => (
+      <li class="saturn-node" data-saturn-node>
+        <a
+          href={item.href}
+          class="saturn-trigger"
+          data-saturn-trigger={index}
+          aria-label={item.label}
+        >
+          <svg
+            class="saturn-svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            set:html={item.svg}
+          />
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  <div class="saturn-core">
+    <slot />
+  </div>
+
+  <div
+    id="saturn-popup"
+    class="saturn-popup"
+    data-saturn-popup
+    role="region"
+    aria-live="polite"
+    aria-hidden="true"
+  >
+    <div class="saturn-popup-inner">
+      <p class="saturn-popup-title" data-saturn-popup-title></p>
+      <p class="saturn-popup-desc" data-saturn-popup-desc></p>
+    </div>
+  </div>
+
+  <script type="application/json" data-saturn-items set:html={itemsJson}></script>
+</div>
+
+<script>
+  interface PopupEntry {
+    label: string;
+    description: string;
+  }
+
+  let savedAngle = Math.PI / 9;
+  let cleanupSaturn: (() => void) | null = null;
+
+  const initSaturn = () => {
+    cleanupSaturn?.();
+
+    const root = document.querySelector<HTMLElement>('[data-saturn-root]');
+    const itemsEl = root?.querySelector<HTMLScriptElement>('[data-saturn-items]');
+    const popup = root?.querySelector<HTMLElement>('[data-saturn-popup]');
+    const popupTitle = root?.querySelector<HTMLElement>('[data-saturn-popup-title]');
+    const popupDesc = root?.querySelector<HTMLElement>('[data-saturn-popup-desc]');
+
+    if (!root || !itemsEl?.textContent || !popup || !popupTitle || !popupDesc) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    const items = JSON.parse(itemsEl.textContent) as PopupEntry[];
+    const nodes = Array.from(root.querySelectorAll<HTMLElement>('[data-saturn-node]'));
+    const triggers = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-saturn-trigger]'));
+    const total = nodes.length;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const BASE_SPEED = 0.00011;
+
+    let angle = savedAngle;
+    let speed = BASE_SPEED;
+    let targetSpeed = BASE_SPEED;
+
+    let activeIndex: number | null = null;
+    let closeTimer: number | null = null;
+    let rafId: number | null = null;
+
+    let pointerX = 0;
+    let pointerY = 0;
+    let smoothX = 0;
+    let smoothY = 0;
+    let lastTime = performance.now();
+
+    const coords = nodes.map(() => ({ x: 0, y: 0 }));
+
+    const clearCloseTimer = () => {
+      if (closeTimer !== null) {
+        window.clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+    };
+
+    const positionPopup = (index: number) => {
+      const stageRect = root.getBoundingClientRect();
+      const { x, y } = coords[index];
+      const pw = popup.offsetWidth || 220;
+      const ph = popup.offsetHeight || 64;
+      const pad = 16;
+      const halfW = pw / 2;
+
+      const px = Math.min(Math.max(x, halfW + pad), Math.max(halfW + pad, stageRect.width - halfW - pad));
+      const belowY = y + 30;
+      const py = belowY + ph > stageRect.height - 12 ? Math.max(12, y - 30 - ph) : belowY;
+
+      popup.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translateX(-50%)`;
+    };
+
+    const syncUi = () => {
+      targetSpeed = activeIndex === null ? BASE_SPEED : 0;
+
+      nodes.forEach((node, i) => {
+        node.dataset.active = i === activeIndex ? 'true' : 'false';
+      });
+
+      if (activeIndex === null) {
+        popup.classList.remove('is-visible');
+        popup.setAttribute('aria-hidden', 'true');
+        return;
+      }
+
+      const entry = items[activeIndex];
+      popupTitle.textContent = entry.label;
+      popupDesc.textContent = entry.description;
+      popup.setAttribute('aria-hidden', 'false');
+      positionPopup(activeIndex);
+      popup.classList.add('is-visible');
+    };
+
+    const scheduleClose = () => {
+      clearCloseTimer();
+      closeTimer = window.setTimeout(() => {
+        activeIndex = null;
+        syncUi();
+      }, 120);
+    };
+
+    triggers.forEach((link, index) => {
+      link.addEventListener(
+        'pointerenter',
+        (event) => {
+          if (event.pointerType !== 'mouse') return;
+          clearCloseTimer();
+          activeIndex = index;
+          syncUi();
+        },
+        { signal },
+      );
+
+      link.addEventListener(
+        'pointerleave',
+        (event) => {
+          if (event.pointerType !== 'mouse') return;
+          scheduleClose();
+        },
+        { signal },
+      );
+
+      link.addEventListener(
+        'focus',
+        () => {
+          clearCloseTimer();
+          activeIndex = index;
+          syncUi();
+        },
+        { signal },
+      );
+
+      link.addEventListener(
+        'blur',
+        () => {
+          scheduleClose();
+        },
+        { signal },
+      );
+    });
+
+    popup.addEventListener(
+      'pointerenter',
+      (event) => {
+        if (event.pointerType !== 'mouse') return;
+        clearCloseTimer();
+      },
+      { signal },
+    );
+
+    popup.addEventListener(
+      'pointerleave',
+      (event) => {
+        if (event.pointerType !== 'mouse') return;
+        scheduleClose();
+      },
+      { signal },
+    );
+
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key !== 'Escape' || activeIndex === null) return;
+        clearCloseTimer();
+        activeIndex = null;
+        syncUi();
+      },
+      { signal },
+    );
+
+    if (!reducedMotion) {
+      root.addEventListener(
+        'pointermove',
+        (event) => {
+          const rect = root.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) return;
+          pointerX = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+          pointerY = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+        },
+        { passive: true, signal },
+      );
+
+      root.addEventListener(
+        'pointerleave',
+        () => {
+          pointerX = 0;
+          pointerY = 0;
+        },
+        { signal },
+      );
+    }
+
+    const layoutNodes = () => {
+      const core = root.querySelector<HTMLElement>('.hero');
+      const stageRect = root.getBoundingClientRect();
+      const coreRect = core?.getBoundingClientRect();
+      const w = stageRect.width;
+      const h = coreRect ? coreRect.height : stageRect.height;
+
+      let rx: number;
+      let ry: number;
+      let tiltDeg: number;
+      let parallaxX: number;
+      let parallaxY: number;
+
+      if (w < 640) {
+        tiltDeg = -9;
+        rx = Math.min(Math.max(w * 0.42, 128), 245);
+        ry = Math.min(Math.max(h * 0.36, 200), 255);
+        parallaxX = 2;
+        parallaxY = 1.5;
+      } else if (w < 1024) {
+        tiltDeg = -11;
+        rx = Math.min(w * 0.43, 440);
+        ry = Math.min(Math.max(h * 0.38, 220), Math.max(230, rx * 0.68), 275);
+        parallaxX = 5;
+        parallaxY = 3;
+      } else {
+        tiltDeg = -12;
+        rx = Math.min(w * 0.44, 580);
+        ry = Math.min(Math.max(h * 0.40, 215), rx * 0.52, 295);
+        parallaxX = 8;
+        parallaxY = 5;
+      }
+
+      const tilt = (tiltDeg * Math.PI) / 180;
+      const cosT = Math.cos(tilt);
+      const sinT = Math.sin(tilt);
+
+      const cx = w / 2 + smoothX * parallaxX;
+      const cy =
+        (coreRect
+          ? coreRect.top - stageRect.top + coreRect.height / 2
+          : stageRect.height / 2) +
+        smoothY * parallaxY;
+
+      for (let i = 0; i < total; i++) {
+        const theta = angle + (i * Math.PI * 2) / total;
+        const u = Math.cos(theta) * rx;
+        const v = Math.sin(theta) * ry;
+        const depth = Math.sin(theta);
+        const norm = (depth + 1) / 2;
+
+        const x = cx + (u * cosT - v * sinT) + depth * smoothX * (parallaxX * 0.75);
+        const y = cy + (u * sinT + v * cosT) + depth * smoothY * (parallaxY * 0.8);
+
+        coords[i].x = x;
+        coords[i].y = y;
+
+        const isFocused = activeIndex === i;
+        const baseScale = 0.76 + norm * 0.3;
+        const scale = isFocused ? Math.max(baseScale, 1) * 1.12 : baseScale;
+        const opacity = isFocused ? 1 : 0.22 + norm * 0.72;
+
+        const el = nodes[i];
+        el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
+        el.style.opacity = opacity.toFixed(3);
+        el.style.zIndex = isFocused ? '4' : depth >= 0 ? '3' : '1';
+      }
+
+      if (activeIndex !== null) {
+        positionPopup(activeIndex);
+      }
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(now - lastTime, 64);
+      lastTime = now;
+
+      speed += (targetSpeed - speed) * 0.06;
+      angle += dt * speed;
+      savedAngle = angle;
+
+      if (activeIndex === null) {
+        smoothX += (pointerX - smoothX) * 0.04;
+        smoothY += (pointerY - smoothY) * 0.04;
+      }
+
+      layoutNodes();
+      rafId = requestAnimationFrame(tick);
+    };
+
+    layoutNodes();
+    window.addEventListener('resize', layoutNodes, { passive: true, signal });
+
+    if (!reducedMotion) {
+      rafId = requestAnimationFrame((now) => {
+        lastTime = now;
+        tick(now);
+      });
+    }
+
+    cleanupSaturn = () => {
+      savedAngle = angle;
+      controller.abort();
+      clearCloseTimer();
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+  };
+
+  document.addEventListener('astro:page-load', initSaturn);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupSaturn?.();
+    cleanupSaturn = null;
+  });
+</script>

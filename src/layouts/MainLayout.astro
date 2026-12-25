@@ -4,6 +4,7 @@ import '../styles/tokens.css';
 import '../styles/layout.css';
 import '../styles/components.css';
 
+import { ClientRouter } from 'astro:transitions';
 import { SITE } from '../config/site';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
@@ -11,13 +12,18 @@ import Footer from '../components/Footer.astro';
 interface Props {
   title?: string;
   description?: string;
+  isHome?: boolean;
 }
 
-const { title = SITE.title, description = SITE.description } = Astro.props;
+const {
+  title = SITE.title,
+  description = SITE.description,
+  isHome = false,
+} = Astro.props;
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang="es" class={isHome ? 'is-home' : undefined}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -33,74 +39,182 @@ const { title = SITE.title, description = SITE.description } = Astro.props;
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <script is:inline>
-      document.documentElement.classList.add('js');
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    <ClientRouter />
+    <script is:inline define:vars={{ isHome }}>
+      (() => {
+        const root = document.documentElement;
+        root.classList.add('js');
+
+        const INTRO_KEY = 'portfolio-intro-seen';
+        const isFirstBoot = !window.__portfolioBooted;
+        window.__portfolioBooted = true;
+
+        let isReload = false;
+        if (isFirstBoot && typeof performance.getEntriesByType === 'function') {
+          const navEntry = performance.getEntriesByType('navigation')[0];
+          isReload = Boolean(navEntry && navEntry.type === 'reload');
+        }
+
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let seenIntro = false;
+        try {
+          seenIntro = window.sessionStorage.getItem(INTRO_KEY) === '1';
+        } catch {
+          seenIntro = false;
+        }
+
         if ('scrollRestoration' in history) {
           history.scrollRestoration = 'manual';
         }
+
+        if (isReload) {
+          window.scrollTo(0, 0);
+          window.addEventListener('DOMContentLoaded', () => window.scrollTo(0, 0), { once: true });
+          window.addEventListener('load', () => window.scrollTo(0, 0), { once: true });
+        }
+
+        if (!isHome) {
+          root.classList.remove('intro-lock', 'intro-done');
+          return;
+        }
+
+        if (reducedMotion || (seenIntro && !isReload)) {
+          root.classList.add('intro-done');
+          root.classList.remove('intro-lock');
+          return;
+        }
+
+        try {
+          window.sessionStorage.setItem(INTRO_KEY, '1');
+        } catch {
+          // Ignore storage restrictions
+        }
+
         window.scrollTo(0, 0);
-        document.documentElement.classList.add('intro-lock');
-      }
+        root.classList.remove('intro-done');
+        root.classList.add('intro-lock');
+      })();
     </script>
     <title>{title}</title>
   </head>
   <body>
-    <Header />
-    <main class="site-main">
+    <Header isHome={isHome} />
+    <main class="site-main" transition:name="site-main">
       <slot />
     </main>
-    <Footer />
+    <div transition:name="site-footer">
+      <Footer />
+    </div>
 
     <script>
-      const root = document.documentElement;
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const INTRO_KEY = 'portfolio-intro-seen';
+      let cleanupLayout: (() => void) | null = null;
 
-      const unlockScroll = () => {
-        root.classList.remove('intro-lock');
+      const hasSeenIntro = () => {
+        try {
+          return window.sessionStorage.getItem(INTRO_KEY) === '1';
+        } catch {
+          return false;
+        }
       };
 
-      if (root.classList.contains('intro-lock')) {
-        const lastIntroEl = document.querySelector<HTMLElement>('.hero > :last-child');
-        if (lastIntroEl) {
-          lastIntroEl.addEventListener('animationend', unlockScroll, { once: true });
+      const markIntroSeen = () => {
+        try {
+          window.sessionStorage.setItem(INTRO_KEY, '1');
+        } catch {
+          // Ignore storage restrictions
         }
-        window.setTimeout(unlockScroll, 5400);
-      }
+      };
 
-      const homeTrigger = document.querySelector<HTMLButtonElement>('[data-scroll-top]');
-      homeTrigger?.addEventListener('click', () => {
-        window.scrollTo({
-          top: 0,
-          behavior: reducedMotion ? 'auto' : 'smooth',
-        });
+      const initLayout = () => {
+        cleanupLayout?.();
+        const controller = new AbortController();
+        const { signal } = controller;
+
+        const root = document.documentElement;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let unlockTimer: number | null = null;
+
+        const unlockScroll = () => {
+          root.classList.remove('intro-lock');
+          if (unlockTimer !== null) {
+            window.clearTimeout(unlockTimer);
+            unlockTimer = null;
+          }
+        };
+
+        if (root.classList.contains('intro-lock')) {
+          const lastIntroEl = document.querySelector<HTMLElement>('.hero > :last-child');
+          if (lastIntroEl) {
+            lastIntroEl.addEventListener('animationend', unlockScroll, { once: true, signal });
+          }
+          unlockTimer = window.setTimeout(unlockScroll, 5400);
+        }
+
+        const homeTrigger = document.querySelector<HTMLButtonElement>('[data-scroll-top]');
+        homeTrigger?.addEventListener(
+          'click',
+          () => {
+            window.scrollTo({
+              top: 0,
+              behavior: reducedMotion ? 'auto' : 'smooth',
+            });
+          },
+          { signal },
+        );
+
+        const revealEls = document.querySelectorAll<HTMLElement>('.reveal');
+        let revealObserver: IntersectionObserver | null = null;
+        if ('IntersectionObserver' in window && revealEls.length > 0 && !reducedMotion) {
+          revealObserver = new IntersectionObserver(
+            (entries, obs) => {
+              for (const entry of entries) {
+                if (!entry.isIntersecting) continue;
+                entry.target.classList.add('is-visible');
+                obs.unobserve(entry.target);
+              }
+            },
+            { threshold: 0.08, rootMargin: '0px 0px -30px 0px' },
+          );
+          revealEls.forEach((el) => revealObserver?.observe(el));
+        } else {
+          revealEls.forEach((el) => el.classList.add('is-visible'));
+        }
+
+        cleanupLayout = () => {
+          controller.abort();
+          revealObserver?.disconnect();
+          if (unlockTimer !== null) {
+            window.clearTimeout(unlockTimer);
+            unlockTimer = null;
+          }
+        };
+      };
+
+      document.addEventListener('astro:before-swap', (event) => {
+        const swapEvent = event as Event & { newDocument: Document };
+        const newRoot = swapEvent.newDocument.documentElement;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const incomingIsHome = newRoot.classList.contains('is-home');
+
+        newRoot.classList.add('js');
+
+        if (!incomingIsHome) {
+          newRoot.classList.remove('intro-lock', 'intro-done');
+        } else if (reducedMotion || hasSeenIntro()) {
+          newRoot.classList.add('intro-done');
+          newRoot.classList.remove('intro-lock');
+        } else {
+          markIntroSeen();
+          newRoot.classList.remove('intro-done');
+          newRoot.classList.add('intro-lock');
+        }
+
+        cleanupLayout?.();
+        cleanupLayout = null;
       });
 
-      const header = document.querySelector<HTMLElement>('.site-header');
-      const syncScrollState = () => {
-        if (!header) return;
-        header.dataset.scrolled = window.scrollY > 24 ? 'true' : 'false';
-      };
-
-      syncScrollState();
-      window.addEventListener('scroll', syncScrollState, { passive: true });
-
-      const revealEls = document.querySelectorAll<HTMLElement>('.reveal');
-      if ('IntersectionObserver' in window && revealEls.length > 0) {
-        const revealObserver = new IntersectionObserver(
-          (entries, obs) => {
-            for (const entry of entries) {
-              if (!entry.isIntersecting) continue;
-              entry.target.classList.add('is-visible');
-              obs.unobserve(entry.target);
-            }
-          },
-          { threshold: 0.08, rootMargin: '0px 0px -30px 0px' },
-        );
-        revealEls.forEach((el) => revealObserver.observe(el));
-      } else {
-        revealEls.forEach((el) => el.classList.add('is-visible'));
-      }
+      document.addEventListener('astro:page-load', initLayout);
     </script>
   </body>
 </html>
