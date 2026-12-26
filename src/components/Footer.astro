@@ -1,8 +1,9 @@
 ---
+import { SITE } from '../config/site';
 ---
 
 <footer class="site-footer">
   <div class="container footer-row">
-    <span>&copy; {new Date().getFullYear()} Aponte Luis</span>
+    <span>{SITE.brand} &middot; {new Date().getFullYear()}</span>
   </div>
 </footer>

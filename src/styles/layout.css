@@ -43,7 +43,7 @@ body {
 }
 
 .is-home .section {
-  min-height: calc(100dvh - 4.75rem);
+  min-height: calc(100dvh - var(--header-offset));
   display: flex;
   flex-direction: column;
   justify-content: center;

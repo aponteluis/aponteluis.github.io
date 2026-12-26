@@ -1,0 +1,44 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import TopicIntro from '../components/TopicIntro.astro';
+import SectionHeader from '../components/SectionHeader.astro';
+import { SITE } from '../config/site';
+import { CAFE, getOrbitItem } from '../config/topics';
+
+const item = getOrbitItem('cafe');
+---
+
+<MainLayout title={`${item.label} — ${SITE.title}`} description={item.description}>
+  <TopicIntro item={item} lead={CAFE.lead} />
+
+  <section class="section">
+    <div class="container">
+      <SectionHeader title="Lorem ipsum" description="Sed do eiusmod tempor incididunt." />
+      <dl class="spec-list reveal">
+        {CAFE.recipe.map(({ label, value }) => (
+          <div class="spec-row">
+            <dt class="spec-term">{label}</dt>
+            <dd class="spec-val spec-val--num">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeader title="Dolor sit amet" />
+      <ul class="origin-list">
+        {CAFE.origins.map((origin, index) => (
+          <li class:list={['origin-row', 'reveal', `reveal-delay-${Math.min(index + 1, 4)}`]}>
+            <div class="origin-head">
+              <h3 class="topic-block-title">{origin.name}</h3>
+              <span class="topic-meta">{origin.meta}</span>
+            </div>
+            <p class="topic-block-copy">{origin.note}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</MainLayout>

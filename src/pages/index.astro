@@ -2,75 +2,12 @@
 import MainLayout from '../layouts/MainLayout.astro';
 import SocialBar from '../components/SocialBar.astro';
 import SectionHeader from '../components/SectionHeader.astro';
+import ProfileFrame from '../components/ProfileFrame.astro';
 import ProjectCard from '../components/ProjectCard.astro';
+import ExperienceTimeline from '../components/ExperienceTimeline.astro';
 import SaturnOrbit from '../components/SaturnOrbit.astro';
 import { SITE } from '../config/site';
-
-const stack = [
-  'Lorem',
-  'Ipsum',
-  'Dolor',
-  'Sit Amet',
-  'Consectetur',
-  'Adipiscing',
-  'Elit',
-  'Tempor',
-] as const;
-
-const projects = [
-  {
-    year: '2026',
-    title: 'Proyecto Alpha',
-    summary: 'Lorem ipsum dolor sit amet, elit sed do eiusmod tempor.',
-    tags: ['Lorem', 'Ipsum', 'Dolor'],
-    delayClass: 'reveal-delay-1',
-  },
-  {
-    year: '2025',
-    title: 'Proyecto Beta',
-    summary: 'Consectetur adipiscing elit, ut enim ad minim veniam quis.',
-    tags: ['Amet', 'Tempor', 'Labore'],
-    delayClass: 'reveal-delay-2',
-  },
-  {
-    year: '2025',
-    title: 'Proyecto Gamma',
-    summary: 'Ut enim ad minim veniam, magna aliqua et dolore.',
-    tags: ['Dolore', 'Magna', 'Aliqua'],
-    delayClass: 'reveal-delay-3',
-  },
-  {
-    year: '2024',
-    title: 'Proyecto Delta',
-    summary: 'Sed do eiusmod tempor, quis nostrud exercitation ullamco.',
-    tags: ['Veniam', 'Nostrud', 'Ullamco'],
-    delayClass: 'reveal-delay-4',
-  },
-] as const;
-
-const experience = [
-  {
-    period: '2024 — Actual',
-    role: 'Lorem Ipsum Dolor',
-    org: 'Consectetur Studio',
-    desc: 'Lorem ipsum dolor sit amet, tempor incididunt labore et dolore magna.',
-    delayClass: 'reveal-delay-1',
-  },
-  {
-    period: '2022 — 2024',
-    role: 'Sit Amet Adipiscing',
-    org: 'Eiusmod Collective',
-    desc: 'Ut enim ad minim veniam, laboris nisi aliquip ex ea commodo.',
-    delayClass: 'reveal-delay-2',
-  },
-  {
-    period: '2020 — 2022',
-    role: 'Tempor Incididunt',
-    org: 'Dolore Lab',
-    desc: 'Quis nostrud exercitation ullamco, aute irure dolor in reprehenderit.',
-    delayClass: 'reveal-delay-3',
-  },
-] as const;
+import { PROFILE, PROJECTS, EXPERIENCE } from '../config/home';
 
 const contactLinks = (['mail', 'linkedin'] as const)
   .map((icon) => SITE.socials.find((item) => item.icon === icon))
@@ -81,7 +18,7 @@ const contactLinks = (['mail', 'linkedin'] as const)
   <SaturnOrbit>
     <section class="container hero">
       <p class="hero-kicker">Halo, soy</p>
-      <h1 class="hero-title">Aponte Luis</h1>
+      <h1 class="hero-title">{SITE.brand}</h1>
       <p class="hero-lead">México</p>
       <p class="hero-desc">
         Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do eiusmod tempor.
@@ -92,28 +29,31 @@ const contactLinks = (['mail', 'linkedin'] as const)
     </section>
   </SaturnOrbit>
 
-  <section class="section">
+  <section id="perfil" class="section section--profile">
     <div class="container">
       <SectionHeader title="Perfil" />
-      <div class="about-copy reveal">
-        <p>
-          <strong>Lorem ipsum</strong> dolor sit amet, consectetur adipiscing elit.
-          Sed do eiusmod tempor incididunt labore et dolore magna aliqua.
-        </p>
-        <p>
-          Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.
-          Aute irure dolor in reprehenderit voluptate velit esse cillum.
-        </p>
+      <div class="profile-grid">
+        <div>
+          <div class="about-copy reveal">
+            {PROFILE.paragraphs.map(({ lead, text }) => (
+              <p>
+                {lead && <><strong>{lead}</strong>{' '}</>}
+                {text}
+              </p>
+            ))}
+          </div>
+          <ul class="inline-list reveal reveal-delay-1" aria-label="Habilidades y tecnologías">
+            {PROFILE.stack.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        </div>
+        <ProfileFrame src={PROFILE.image.src} alt={PROFILE.image.alt} />
       </div>
-      <ul class="inline-list reveal reveal-delay-1" aria-label="Habilidades y tecnologías">
-        {stack.map((item) => (
-          <li>{item}</li>
-        ))}
-      </ul>
     </div>
   </section>
 
-  <section class="section">
+  <section id="proyectos" class="section">
     <div class="container">
       <SectionHeader
         title="Proyectos"
@@ -121,32 +61,24 @@ const contactLinks = (['mail', 'linkedin'] as const)
         align="right"
       />
       <div class="projects-grid">
-        {projects.map((project) => (
-          <ProjectCard {...project} />
+        {PROJECTS.map((project, index) => (
+          <ProjectCard
+            {...project}
+            delayClass={`reveal-delay-${Math.min(index + 1, 4)}`}
+          />
         ))}
       </div>
     </div>
   </section>
 
-  <section class="section">
+  <section id="experiencia" class="section">
     <div class="container">
       <SectionHeader title="Experiencia" />
-      <div class="timeline">
-        {experience.map(({ period, role, org, desc, delayClass }) => (
-          <article class:list={['timeline-row', 'reveal', delayClass]}>
-            <div class="timeline-period">{period}</div>
-            <div>
-              <h3 class="timeline-role">{role}</h3>
-              <p class="timeline-org">{org}</p>
-              <p class="timeline-desc">{desc}</p>
-            </div>
-          </article>
-        ))}
-      </div>
+      <ExperienceTimeline items={EXPERIENCE} />
     </div>
   </section>
 
-  <section class="section section--center">
+  <section id="hablemos" class="section section--center">
     <div class="container">
       <SectionHeader
         title="Hablemos"

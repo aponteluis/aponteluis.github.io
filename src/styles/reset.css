@@ -3,6 +3,7 @@
 }
 
 html {
+  color-scheme: dark;
   scrollbar-gutter: stable;
   scroll-behavior: smooth;
 }
@@ -24,12 +25,12 @@ html.intro-lock body {
   touch-action: none;
 }
 
-h1, h2, h3, p, ul {
+h1, h2, h3, p, ul, ol, figure {
   margin: 0;
   padding: 0;
 }
 
-ul {
+ul, ol {
   list-style: none;
 }
 

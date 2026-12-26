@@ -1,0 +1,72 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import TopicIntro from '../components/TopicIntro.astro';
+import SectionHeader from '../components/SectionHeader.astro';
+import { SITE } from '../config/site';
+import { WM, getOrbitItem } from '../config/topics';
+
+const item = getOrbitItem('wm');
+---
+
+<MainLayout title={`${item.label} — ${SITE.title}`} description={item.description}>
+  <TopicIntro item={item} lead={WM.lead} />
+
+  <section class="section">
+    <div class="container">
+      <SectionHeader title="Lorem ipsum" description="Ut enim ad minim veniam quis nostrud." />
+      <div class="wm-grid">
+        {WM.panes.map((pane, index) => (
+          <article
+            class:list={[
+              'wm-pane',
+              pane.primary && 'wm-pane--primary',
+              'reveal',
+              `reveal-delay-${Math.min(index + 1, 4)}`,
+            ]}
+          >
+            <span class="wm-pane-tag">{pane.tag}</span>
+            <div class="wm-pane-body">
+              <h3 class="topic-block-title">{pane.title}</h3>
+              <p class="topic-block-copy">{pane.note}</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeader title="Dolor sit amet" />
+      <dl class="spec-list reveal">
+        {WM.specs.map(({ label, value }) => (
+          <div class="spec-row">
+            <dt class="spec-term">{label}</dt>
+            <dd class="spec-val">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeader title="Consectetur elit" />
+      <ul class="keybind-list reveal">
+        {WM.keybinds.map(({ keys, action }) => (
+          <li class="keybind-row">
+            <span class="keybind-keys">
+              {keys.map((key, idx) => (
+                <>
+                  {idx > 0 && <span class="keybind-plus" aria-hidden="true">+</span>}
+                  <kbd class="kbd">{key}</kbd>
+                </>
+              ))}
+            </span>
+            <span class="keybind-action">{action}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</MainLayout>

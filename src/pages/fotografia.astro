@@ -1,0 +1,40 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import TopicIntro from '../components/TopicIntro.astro';
+import SectionHeader from '../components/SectionHeader.astro';
+import MediaFrame from '../components/MediaFrame.astro';
+import { SITE } from '../config/site';
+import { FOTOGRAFIA, getOrbitItem } from '../config/topics';
+
+const item = getOrbitItem('fotografia');
+---
+
+<MainLayout title={`${item.label} — ${SITE.title}`} description={item.description}>
+  <TopicIntro item={item} lead={FOTOGRAFIA.lead} />
+
+  <section class="section">
+    <div class="container">
+      <SectionHeader title="Lorem ipsum" description="Sed do eiusmod tempor incididunt." />
+      <div class="gallery-grid">
+        {FOTOGRAFIA.frames.map((frame, index) => (
+          <figure
+            class:list={[
+              'gallery-item',
+              frame.featured && 'gallery-item--featured',
+              'reveal',
+              `reveal-delay-${Math.min(index + 1, 4)}`,
+            ]}
+          >
+            <div class="topic-frame">
+              <MediaFrame src={frame.src} alt={frame.alt} />
+            </div>
+            <figcaption class="gallery-caption">
+              <span class="gallery-title">{frame.title}</span>
+              <span class="topic-meta">{frame.meta}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
+  </section>
+</MainLayout>

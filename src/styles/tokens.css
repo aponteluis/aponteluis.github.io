@@ -2,6 +2,8 @@
   --bg: #0e0e0f;
   --text: #ededed;
   --muted: #8a8a8e;
+  --line: rgba(237, 237, 237, 0.12);
+  --line-strong: rgba(237, 237, 237, 0.32);
   --bg-popup: rgba(24, 24, 27, 0.9);
 
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -19,13 +21,13 @@
   --container: 760px;
   --gutter: clamp(1.25rem, 4vw, 2rem);
   --space-bar: 1.35rem;
+  --header-offset: 4.5rem;
   --space-section: clamp(4.75rem, 10vw, 7rem);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-intro: cubic-bezier(0.25, 0.1, 0.25, 1);
-  --dur-fast: 450ms;
-  --dur-base: 750ms;
-  --dur-transition: 1350ms;
-  --dur-reveal: 1600ms;
-  --dur-intro: 1600ms;
+  --dur-fast: 240ms;
+  --dur-transition: 480ms;
+  --dur-reveal: 750ms;
+  --dur-intro: 850ms;
 }

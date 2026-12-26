@@ -3,6 +3,7 @@ import '../styles/reset.css';
 import '../styles/tokens.css';
 import '../styles/layout.css';
 import '../styles/components.css';
+import '../styles/topics.css';
 
 import { ClientRouter } from 'astro:transitions';
 import { SITE } from '../config/site';
@@ -13,13 +14,18 @@ interface Props {
   title?: string;
   description?: string;
   isHome?: boolean;
+  noindex?: boolean;
 }
 
 const {
   title = SITE.title,
   description = SITE.description,
   isHome = false,
+  noindex = false,
 } = Astro.props;
+
+const canonicalUrl =
+  !noindex && Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefined;
 ---
 
 <!doctype html>
@@ -27,12 +33,15 @@ const {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0e0e0f" />
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -87,9 +96,7 @@ const {
 
         try {
           window.sessionStorage.setItem(INTRO_KEY, '1');
-        } catch {
-          // Ignore storage restrictions
-        }
+        } catch {}
 
         window.scrollTo(0, 0);
         root.classList.remove('intro-done');
@@ -122,9 +129,7 @@ const {
       const markIntroSeen = () => {
         try {
           window.sessionStorage.setItem(INTRO_KEY, '1');
-        } catch {
-          // Ignore storage restrictions
-        }
+        } catch {}
       };
 
       const initLayout = () => {
@@ -138,6 +143,7 @@ const {
 
         const unlockScroll = () => {
           root.classList.remove('intro-lock');
+          root.classList.add('intro-done');
           if (unlockTimer !== null) {
             window.clearTimeout(unlockTimer);
             unlockTimer = null;
@@ -149,7 +155,7 @@ const {
           if (lastIntroEl) {
             lastIntroEl.addEventListener('animationend', unlockScroll, { once: true, signal });
           }
-          unlockTimer = window.setTimeout(unlockScroll, 5400);
+          unlockTimer = window.setTimeout(unlockScroll, 3100);
         }
 
         const homeTrigger = document.querySelector<HTMLButtonElement>('[data-scroll-top]');

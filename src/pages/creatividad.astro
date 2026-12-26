@@ -1,0 +1,59 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import TopicIntro from '../components/TopicIntro.astro';
+import SectionHeader from '../components/SectionHeader.astro';
+import MediaFrame from '../components/MediaFrame.astro';
+import CornerArrow from '../components/CornerArrow.astro';
+import { SITE } from '../config/site';
+import { CREATIVIDAD, getOrbitItem } from '../config/topics';
+
+const item = getOrbitItem('creatividad');
+---
+
+<MainLayout title={`${item.label} — ${SITE.title}`} description={item.description}>
+  <TopicIntro item={item} lead={CREATIVIDAD.lead} />
+
+  <section class="section" id="experimentos">
+    <div class="container">
+      <SectionHeader title="Lorem ipsum" description="Sed do eiusmod tempor incididunt." />
+      <div class="experiment-grid">
+        {CREATIVIDAD.experiments.map((exp, index) => {
+          const delayClass = `reveal-delay-${Math.min(index + 1, 4)}`;
+          const isExternal = exp.href?.startsWith('http');
+          const inner = (
+            <>
+              <div class="experiment-head">
+                <span class="topic-index">{exp.index}</span>
+                <span class="topic-meta">{exp.format}</span>
+              </div>
+              <div class="topic-frame experiment-frame">
+                <MediaFrame src={exp.src} alt={exp.alt ?? exp.title} />
+              </div>
+              <div class="design-study-head">
+                <h3 class="topic-block-title">
+                  <span>{exp.title}</span>
+                  {exp.href && <CornerArrow class="project-arrow" />}
+                </h3>
+              </div>
+              <p class="topic-block-copy">{exp.note}</p>
+            </>
+          );
+          return exp.href ? (
+            <a
+              href={exp.href}
+              class:list={['experiment-card', 'reveal', delayClass]}
+              target={isExternal ? '_blank' : undefined}
+              rel={isExternal ? 'noopener noreferrer' : undefined}
+            >
+              {inner}
+            </a>
+          ) : (
+            <article class:list={['experiment-card', 'reveal', delayClass]}>
+              {inner}
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+</MainLayout>

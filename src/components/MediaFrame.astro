@@ -1,0 +1,29 @@
+---
+interface Props {
+  src?: string;
+  alt: string;
+  class?: string;
+}
+
+const { src, alt, class: className } = Astro.props;
+---
+
+{src ? (
+  <img src={src} alt={alt} class:list={['media-img', className]} loading="lazy" decoding="async" />
+) : (
+  <div class="media-placeholder" aria-hidden="true">
+    <svg
+      class="media-placeholder-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.35"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <rect x="4" y="4" width="16" height="16" />
+      <circle cx="9.25" cy="9.25" r="1.4" />
+      <path d="M4.5 16.5l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5" />
+    </svg>
+  </div>
+)}

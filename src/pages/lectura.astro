@@ -1,0 +1,347 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import TopicIntro from '../components/TopicIntro.astro';
+import SectionHeader from '../components/SectionHeader.astro';
+import { SITE } from '../config/site';
+import { LECTURA, getOrbitItem, type BookStatus } from '../config/topics';
+
+const item = getOrbitItem('lectura');
+
+const STATUS_LABEL: Record<BookStatus, string> = {
+  leyendo: 'Leyendo',
+  leido: 'Leído',
+  pendiente: 'Pendiente',
+};
+
+const getCoverUrl = (isbn?: string) => {
+  const clean = isbn?.replace(/[-\s]/g, '');
+  return clean ? `https://covers.openlibrary.org/b/isbn/${clean}-L.jpg?default=false` : '';
+};
+
+const shelfBooks = LECTURA.books.map((book, index) => {
+  const code = String(index + 1).padStart(2, '0');
+  const width = Math.round(Math.min(64, Math.max(38, 34 + book.pages / 18)));
+  const height = 164 + ((book.title.length * 13 + book.pages) % 35);
+
+  return {
+    ...book,
+    code,
+    width,
+    height,
+    coverUrl: getCoverUrl(book.isbn),
+    statusLabel: STATUS_LABEL[book.status],
+  };
+});
+
+const defaultIndex = Math.max(
+  0,
+  shelfBooks.findIndex((book) => book.status === 'leyendo'),
+);
+const initialBook = shelfBooks[defaultIndex];
+const booksJson = JSON.stringify(
+  shelfBooks.map(({ title, author, category, year, pages, statusLabel, note, coverUrl }) => ({
+    title,
+    author,
+    category,
+    year,
+    pages,
+    statusLabel,
+    note,
+    coverUrl,
+  })),
+);
+---
+
+<MainLayout title={`${item.label} — ${SITE.title}`} description={item.description}>
+  <TopicIntro item={item} lead={LECTURA.lead} />
+
+  <section class="container quote-section reveal">
+    <blockquote class="topic-quote topic-quote--featured">
+      <p class="topic-quote-text">{LECTURA.quote.text}</p>
+      <footer class="topic-quote-source">{LECTURA.quote.source}</footer>
+    </blockquote>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeader title="Estantería" description={LECTURA.shelfDescription} />
+
+      <div class="bookshelf reveal" data-bookshelf-root>
+        <ol class="bookshelf-rack" aria-label="Estantería de libros">
+          {shelfBooks.map((book, index) => {
+            const isSelected = index === defaultIndex;
+            return (
+              <li class="book-slot">
+                <button
+                  type="button"
+                  class="book-spine"
+                  style={`--book-w: ${book.width}px; --book-h: ${book.height}px;`}
+                  data-book-trigger={index}
+                  data-status={book.status}
+                  data-selected={isSelected ? 'true' : 'false'}
+                  aria-pressed={isSelected ? 'true' : 'false'}
+                  aria-label={`${book.code}. ${book.title} — ${book.author}`}
+                >
+                  <span class="book-spine-marker" aria-hidden="true"></span>
+                  <span class="book-spine-title">{book.title}</span>
+                  <span class="book-spine-code">{book.code}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+
+        {initialBook && (
+          <article class="book-detail" data-book-detail aria-live="polite">
+            <div class="book-detail-info">
+              <div>
+                <h3 class="book-detail-title" data-book-title>{initialBook.title}</h3>
+                <p class="book-detail-author" data-book-author>{initialBook.author}</p>
+              </div>
+
+              <p class="book-detail-note" data-book-note>{initialBook.note}</p>
+
+              <dl class="book-detail-meta">
+                <div class="book-meta-item">
+                  <dt>Estado</dt>
+                  <dd data-book-status>{initialBook.statusLabel}</dd>
+                </div>
+                <div class="book-meta-item">
+                  <dt>Categoría</dt>
+                  <dd data-book-category>{initialBook.category}</dd>
+                </div>
+                <div class="book-meta-item">
+                  <dt>Año</dt>
+                  <dd class="spec-val--num" data-book-year>{initialBook.year}</dd>
+                </div>
+                <div class="book-meta-item">
+                  <dt>Páginas</dt>
+                  <dd class="spec-val--num" data-book-pages>{initialBook.pages}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="book-cover-stage" data-book-tilt>
+              <figure class="book-cover">
+                <div class="media-placeholder" aria-hidden="true">
+                  <svg
+                    class="media-placeholder-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.35"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    set:html={item.svg}
+                  />
+                </div>
+                <img
+                  class="media-img book-cover-img"
+                  src={initialBook.coverUrl || undefined}
+                  alt={initialBook.coverUrl ? initialBook.title : ''}
+                  decoding="async"
+                  data-loaded="false"
+                  data-book-cover-img
+                />
+              </figure>
+            </div>
+          </article>
+        )}
+
+        <script type="application/json" data-bookshelf-data set:html={booksJson}></script>
+      </div>
+    </div>
+  </section>
+</MainLayout>
+
+<script>
+  interface ShelfEntry {
+    title: string;
+    author: string;
+    category: string;
+    year: number;
+    pages: number;
+    statusLabel: string;
+    note: string;
+    coverUrl: string;
+  }
+
+  let cleanupBookshelf: (() => void) | null = null;
+
+  const initBookshelf = () => {
+    cleanupBookshelf?.();
+
+    const root = document.querySelector<HTMLElement>('[data-bookshelf-root]');
+    const dataEl = root?.querySelector<HTMLScriptElement>('[data-bookshelf-data]');
+    const detailEl = root?.querySelector<HTMLElement>('[data-book-detail]');
+    if (!root || !dataEl?.textContent || !detailEl) return;
+
+    const books = JSON.parse(dataEl.textContent) as ShelfEntry[];
+    const triggers = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-book-trigger]'));
+    const titleEl = root.querySelector<HTMLElement>('[data-book-title]');
+    const authorEl = root.querySelector<HTMLElement>('[data-book-author]');
+    const noteEl = root.querySelector<HTMLElement>('[data-book-note]');
+    const statusEl = root.querySelector<HTMLElement>('[data-book-status]');
+    const categoryEl = root.querySelector<HTMLElement>('[data-book-category]');
+    const yearEl = root.querySelector<HTMLElement>('[data-book-year]');
+    const pagesEl = root.querySelector<HTMLElement>('[data-book-pages]');
+    const coverImg = root.querySelector<HTMLImageElement>('[data-book-cover-img]');
+    const tiltStage = root.querySelector<HTMLElement>('[data-book-tilt]');
+
+    if (
+      !titleEl ||
+      !authorEl ||
+      !noteEl ||
+      !statusEl ||
+      !categoryEl ||
+      !yearEl ||
+      !pagesEl ||
+      !coverImg
+    ) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let activeIndex = Math.max(
+      0,
+      triggers.findIndex((btn) => btn.dataset.selected === 'true'),
+    );
+    let swapTimer: number | null = null;
+
+    coverImg.addEventListener(
+      'load',
+      () => {
+        if (coverImg.getAttribute('src') && coverImg.naturalWidth > 0) {
+          coverImg.dataset.loaded = 'true';
+        }
+      },
+      { signal },
+    );
+
+    coverImg.addEventListener(
+      'error',
+      () => {
+        coverImg.dataset.loaded = 'false';
+      },
+      { signal },
+    );
+
+    if (coverImg.getAttribute('src') && coverImg.complete && coverImg.naturalWidth > 0) {
+      coverImg.dataset.loaded = 'true';
+    }
+
+    const setCover = (entry: ShelfEntry) => {
+      if (!entry.coverUrl) {
+        coverImg.dataset.loaded = 'false';
+        coverImg.alt = '';
+        coverImg.removeAttribute('src');
+        return;
+      }
+
+      coverImg.alt = entry.title;
+
+      if (coverImg.getAttribute('src') === entry.coverUrl) {
+        coverImg.dataset.loaded =
+          coverImg.complete && coverImg.naturalWidth > 0 ? 'true' : 'false';
+        return;
+      }
+
+      coverImg.dataset.loaded = 'false';
+      coverImg.src = entry.coverUrl;
+    };
+
+    const applyEntry = (entry: ShelfEntry) => {
+      titleEl.textContent = entry.title;
+      authorEl.textContent = entry.author;
+      noteEl.textContent = entry.note;
+      statusEl.textContent = entry.statusLabel;
+      categoryEl.textContent = entry.category;
+      yearEl.textContent = String(entry.year);
+      pagesEl.textContent = String(entry.pages);
+      setCover(entry);
+    };
+
+    const selectBook = (index: number) => {
+      const entry = books[index];
+      if (!entry || index === activeIndex) return;
+
+      activeIndex = index;
+
+      triggers.forEach((btn, i) => {
+        const active = i === index;
+        btn.dataset.selected = active ? 'true' : 'false';
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      if (swapTimer !== null) {
+        window.clearTimeout(swapTimer);
+        swapTimer = null;
+      }
+
+      if (reducedMotion) {
+        applyEntry(entry);
+        return;
+      }
+
+      detailEl.dataset.switching = 'true';
+      swapTimer = window.setTimeout(() => {
+        applyEntry(entry);
+        detailEl.dataset.switching = 'false';
+        swapTimer = null;
+      }, 150);
+    };
+
+    triggers.forEach((btn, index) => {
+      btn.addEventListener('click', () => selectBook(index), { signal });
+    });
+
+    if (tiltStage && !reducedMotion) {
+      const MAX_TILT = 10;
+
+      const resetTilt = () => {
+        tiltStage.dataset.tilting = 'false';
+        tiltStage.style.setProperty('--rx', '0deg');
+        tiltStage.style.setProperty('--ry', '0deg');
+      };
+
+      tiltStage.addEventListener(
+        'pointermove',
+        (event) => {
+          if (event.pointerType !== 'mouse') return;
+          const rect = tiltStage.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) return;
+
+          const px = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+          const py = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+          const rx = (0.5 - py) * (MAX_TILT * 2);
+          const ry = (px - 0.5) * (MAX_TILT * 2);
+
+          tiltStage.dataset.tilting = 'true';
+          tiltStage.style.setProperty('--rx', `${rx.toFixed(2)}deg`);
+          tiltStage.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
+        },
+        { passive: true, signal },
+      );
+
+      tiltStage.addEventListener('pointerleave', resetTilt, { signal });
+      tiltStage.addEventListener('pointercancel', resetTilt, { signal });
+    }
+
+    cleanupBookshelf = () => {
+      controller.abort();
+      if (swapTimer !== null) {
+        window.clearTimeout(swapTimer);
+        swapTimer = null;
+      }
+    };
+  };
+
+  document.addEventListener('astro:page-load', initBookshelf);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupBookshelf?.();
+    cleanupBookshelf = null;
+  });
+</script>

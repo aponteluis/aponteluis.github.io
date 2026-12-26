@@ -1,0 +1,55 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import TopicIntro from '../components/TopicIntro.astro';
+import SectionHeader from '../components/SectionHeader.astro';
+import MediaFrame from '../components/MediaFrame.astro';
+import { SITE } from '../config/site';
+import { DISENO, getOrbitItem } from '../config/topics';
+
+const item = getOrbitItem('diseno');
+---
+
+<MainLayout title={`${item.label} — ${SITE.title}`} description={item.description}>
+  <TopicIntro item={item} lead={DISENO.lead} />
+
+  <section class="section">
+    <div class="container">
+      <SectionHeader title="Lorem ipsum" description="Sed do eiusmod tempor incididunt." />
+      <div class="design-grid">
+        {DISENO.studies.map((study, index) => (
+          <article
+            class:list={[
+              'design-study',
+              study.featured && 'design-study--featured',
+              'reveal',
+              `reveal-delay-${Math.min(index + 1, 4)}`,
+            ]}
+          >
+            <div class="topic-frame">
+              <MediaFrame src={study.src} alt={study.alt} />
+            </div>
+            <div class="design-study-head">
+              <h3 class="topic-block-title">{study.title}</h3>
+              <span class="topic-meta">{study.meta}</span>
+            </div>
+            <p class="topic-block-copy">{study.note}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeader title="Dolor sit amet" />
+      <div class="topic-columns">
+        {DISENO.criteria.map(({ title, copy }, index) => (
+          <article class:list={['topic-block', 'reveal', `reveal-delay-${Math.min(index + 1, 4)}`]}>
+            <h3 class="topic-block-title">{title}</h3>
+            <p class="topic-block-copy">{copy}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</MainLayout>

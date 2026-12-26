@@ -1,0 +1,11 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import { SITE } from '../config/site';
+---
+
+<MainLayout title={`404 — ${SITE.title}`} description={SITE.description} noindex>
+  <section class="container topic-intro">
+    <h1 class="topic-title">404</h1>
+    <p class="topic-lead">:c</p>
+  </section>
+</MainLayout>

@@ -1,0 +1,101 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import TopicIntro from '../components/TopicIntro.astro';
+import SectionHeader from '../components/SectionHeader.astro';
+import CornerArrow from '../components/CornerArrow.astro';
+import { SITE } from '../config/site';
+import { COMPOSICION, getOrbitItem } from '../config/topics';
+
+const item = getOrbitItem('composicion');
+const { banner } = COMPOSICION;
+---
+
+<MainLayout title={`${item.label} — ${SITE.title}`} description={item.description}>
+  <TopicIntro item={item} lead={COMPOSICION.lead} />
+
+  <section class="container bandcamp-section reveal">
+    <a
+      href={banner.href}
+      class="bandcamp-banner"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {banner.cover && (
+        <img
+          src={banner.cover}
+          alt={banner.coverAlt ?? ''}
+          class="bandcamp-cover"
+          loading="lazy"
+          decoding="async"
+        />
+      )}
+      <svg class="bandcamp-logo" viewBox="0 0 120 72" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="bandcamp-logo-grad" x1="0%" y1="50%" x2="100%" y2="50%">
+            <stop offset="0%" stop-color="#ededed" stop-opacity="0" />
+            <stop offset="55%" stop-color="#ededed" stop-opacity="0.14" />
+            <stop offset="100%" stop-color="#ededed" stop-opacity="0.38" />
+          </linearGradient>
+        </defs>
+        <polygon points="0 72 34 0 120 0 86 72" fill="url(#bandcamp-logo-grad)" />
+      </svg>
+      <div class="bandcamp-body">
+        <span class="bandcamp-kicker">{banner.kicker}</span>
+        <h2 class="bandcamp-title">{banner.title}</h2>
+        <p class="bandcamp-desc">{banner.description}</p>
+      </div>
+    </a>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeader title="Lorem ipsum" description="Ut enim ad minim veniam quis nostrud." />
+      <ol class="track-list">
+        {COMPOSICION.tracks.map((track, index) => {
+          const delayClass = `reveal-delay-${Math.min(index + 1, 4)}`;
+          const isExternal = track.href?.startsWith('http');
+          const inner = (
+            <>
+              <span class="topic-index">{track.index}</span>
+              <div class="track-main">
+                <h3 class="track-title">
+                  <span>{track.title}</span>
+                  {track.href && <CornerArrow class="project-arrow" />}
+                </h3>
+                <span class="topic-meta">{track.meta}</span>
+              </div>
+              <span class="track-duration">{track.duration}</span>
+            </>
+          );
+          return (
+            <li class:list={['track-item', 'reveal', delayClass]}>
+              {track.href ? (
+                <a
+                  href={track.href}
+                  class="track-row track-row--link"
+                  target={isExternal ? '_blank' : undefined}
+                  rel={isExternal ? 'noopener noreferrer' : undefined}
+                >
+                  {inner}
+                </a>
+              ) : (
+                <div class="track-row">{inner}</div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeader title="Dolor sit amet" />
+      <ul class="inline-list reveal" aria-label="Herramientas">
+        {COMPOSICION.tools.map((tool) => (
+          <li>{tool}</li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</MainLayout>

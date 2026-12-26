@@ -76,6 +76,7 @@ const itemsJson = JSON.stringify(
     const controller = new AbortController();
     const { signal } = controller;
 
+    const core = root.querySelector<HTMLElement>('.hero');
     const items = JSON.parse(itemsEl.textContent) as PopupEntry[];
     const nodes = Array.from(root.querySelectorAll<HTMLElement>('[data-saturn-node]'));
     const triggers = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-saturn-trigger]'));
@@ -91,6 +92,14 @@ const itemsJson = JSON.stringify(
     let activeIndex: number | null = null;
     let closeTimer: number | null = null;
     let rafId: number | null = null;
+    let inView = true;
+
+    let stageW = 0;
+    let stageH = 0;
+    let coreH = 0;
+    let coreCenterY = 0;
+    let popupW = 220;
+    let popupH = 64;
 
     let pointerX = 0;
     let pointerY = 0;
@@ -107,19 +116,92 @@ const itemsJson = JSON.stringify(
       }
     };
 
-    const positionPopup = (index: number) => {
+    const measure = () => {
       const stageRect = root.getBoundingClientRect();
-      const { x, y } = coords[index];
-      const pw = popup.offsetWidth || 220;
-      const ph = popup.offsetHeight || 64;
-      const pad = 16;
-      const halfW = pw / 2;
+      const coreRect = core?.getBoundingClientRect();
+      stageW = stageRect.width;
+      stageH = stageRect.height;
+      coreH = coreRect ? coreRect.height : stageH;
+      coreCenterY = coreRect
+        ? coreRect.top - stageRect.top + coreRect.height / 2
+        : stageH / 2;
+    };
 
-      const px = Math.min(Math.max(x, halfW + pad), Math.max(halfW + pad, stageRect.width - halfW - pad));
+    const positionPopup = (index: number) => {
+      const { x, y } = coords[index];
+      const pad = 16;
+      const halfW = popupW / 2;
+
+      const px = Math.min(Math.max(x, halfW + pad), Math.max(halfW + pad, stageW - halfW - pad));
       const belowY = y + 30;
-      const py = belowY + ph > stageRect.height - 12 ? Math.max(12, y - 30 - ph) : belowY;
+      const py = belowY + popupH > stageH - 12 ? Math.max(12, y - 30 - popupH) : belowY;
 
       popup.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translateX(-50%)`;
+    };
+
+    const layoutNodes = () => {
+      if (stageW === 0) return;
+
+      let rx: number;
+      let ry: number;
+      let tiltDeg: number;
+      let parallaxX: number;
+      let parallaxY: number;
+
+      if (stageW < 640) {
+        tiltDeg = -9;
+        rx = Math.min(Math.max(stageW * 0.42, 128), 245);
+        ry = Math.min(Math.max(coreH * 0.36, 200), 255);
+        parallaxX = 2;
+        parallaxY = 1.5;
+      } else if (stageW < 1024) {
+        tiltDeg = -11;
+        rx = Math.min(stageW * 0.43, 440);
+        ry = Math.min(Math.max(coreH * 0.38, 220), Math.max(230, rx * 0.68), 275);
+        parallaxX = 5;
+        parallaxY = 3;
+      } else {
+        tiltDeg = -12;
+        rx = Math.min(stageW * 0.44, 580);
+        ry = Math.min(Math.max(coreH * 0.40, 215), rx * 0.52, 295);
+        parallaxX = 8;
+        parallaxY = 5;
+      }
+
+      const tilt = (tiltDeg * Math.PI) / 180;
+      const cosT = Math.cos(tilt);
+      const sinT = Math.sin(tilt);
+
+      const cx = stageW / 2 + smoothX * parallaxX;
+      const cy = coreCenterY + smoothY * parallaxY;
+
+      for (let i = 0; i < total; i++) {
+        const theta = angle + (i * Math.PI * 2) / total;
+        const u = Math.cos(theta) * rx;
+        const v = Math.sin(theta) * ry;
+        const depth = Math.sin(theta);
+        const norm = (depth + 1) / 2;
+
+        const x = cx + (u * cosT - v * sinT) + depth * smoothX * (parallaxX * 0.75);
+        const y = cy + (u * sinT + v * cosT) + depth * smoothY * (parallaxY * 0.8);
+
+        coords[i].x = x;
+        coords[i].y = y;
+
+        const isFocused = activeIndex === i;
+        const baseScale = 0.76 + norm * 0.3;
+        const scale = isFocused ? Math.max(baseScale, 1) * 1.12 : baseScale;
+        const opacity = isFocused ? 1 : 0.22 + norm * 0.72;
+
+        const el = nodes[i];
+        el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
+        el.style.opacity = opacity.toFixed(3);
+        el.style.zIndex = isFocused ? '4' : depth >= 0 ? '3' : '1';
+      }
+
+      if (activeIndex !== null) {
+        positionPopup(activeIndex);
+      }
     };
 
     const syncUi = () => {
@@ -132,6 +214,7 @@ const itemsJson = JSON.stringify(
       if (activeIndex === null) {
         popup.classList.remove('is-visible');
         popup.setAttribute('aria-hidden', 'true');
+        if (reducedMotion) layoutNodes();
         return;
       }
 
@@ -139,7 +222,15 @@ const itemsJson = JSON.stringify(
       popupTitle.textContent = entry.label;
       popupDesc.textContent = entry.description;
       popup.setAttribute('aria-hidden', 'false');
-      positionPopup(activeIndex);
+      popupW = popup.offsetWidth || 220;
+      popupH = popup.offsetHeight || 64;
+
+      if (reducedMotion) {
+        layoutNodes();
+      } else {
+        positionPopup(activeIndex);
+      }
+
       popup.classList.add('is-visible');
     };
 
@@ -242,114 +333,96 @@ const itemsJson = JSON.stringify(
       );
     }
 
-    const layoutNodes = () => {
-      const core = root.querySelector<HTMLElement>('.hero');
-      const stageRect = root.getBoundingClientRect();
-      const coreRect = core?.getBoundingClientRect();
-      const w = stageRect.width;
-      const h = coreRect ? coreRect.height : stageRect.height;
-
-      let rx: number;
-      let ry: number;
-      let tiltDeg: number;
-      let parallaxX: number;
-      let parallaxY: number;
-
-      if (w < 640) {
-        tiltDeg = -9;
-        rx = Math.min(Math.max(w * 0.42, 128), 245);
-        ry = Math.min(Math.max(h * 0.36, 200), 255);
-        parallaxX = 2;
-        parallaxY = 1.5;
-      } else if (w < 1024) {
-        tiltDeg = -11;
-        rx = Math.min(w * 0.43, 440);
-        ry = Math.min(Math.max(h * 0.38, 220), Math.max(230, rx * 0.68), 275);
-        parallaxX = 5;
-        parallaxY = 3;
-      } else {
-        tiltDeg = -12;
-        rx = Math.min(w * 0.44, 580);
-        ry = Math.min(Math.max(h * 0.40, 215), rx * 0.52, 295);
-        parallaxX = 8;
-        parallaxY = 5;
-      }
-
-      const tilt = (tiltDeg * Math.PI) / 180;
-      const cosT = Math.cos(tilt);
-      const sinT = Math.sin(tilt);
-
-      const cx = w / 2 + smoothX * parallaxX;
-      const cy =
-        (coreRect
-          ? coreRect.top - stageRect.top + coreRect.height / 2
-          : stageRect.height / 2) +
-        smoothY * parallaxY;
-
-      for (let i = 0; i < total; i++) {
-        const theta = angle + (i * Math.PI * 2) / total;
-        const u = Math.cos(theta) * rx;
-        const v = Math.sin(theta) * ry;
-        const depth = Math.sin(theta);
-        const norm = (depth + 1) / 2;
-
-        const x = cx + (u * cosT - v * sinT) + depth * smoothX * (parallaxX * 0.75);
-        const y = cy + (u * sinT + v * cosT) + depth * smoothY * (parallaxY * 0.8);
-
-        coords[i].x = x;
-        coords[i].y = y;
-
-        const isFocused = activeIndex === i;
-        const baseScale = 0.76 + norm * 0.3;
-        const scale = isFocused ? Math.max(baseScale, 1) * 1.12 : baseScale;
-        const opacity = isFocused ? 1 : 0.22 + norm * 0.72;
-
-        const el = nodes[i];
-        el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
-        el.style.opacity = opacity.toFixed(3);
-        el.style.zIndex = isFocused ? '4' : depth >= 0 ? '3' : '1';
-      }
-
-      if (activeIndex !== null) {
-        positionPopup(activeIndex);
-      }
-    };
-
     const tick = (now: number) => {
       const dt = Math.min(now - lastTime, 64);
       lastTime = now;
 
-      speed += (targetSpeed - speed) * 0.06;
+      const speedAlpha = 1 - Math.exp(-0.004 * dt);
+      const pointerAlpha = 1 - Math.exp(-0.0026 * dt);
+
+      speed += (targetSpeed - speed) * speedAlpha;
       angle += dt * speed;
       savedAngle = angle;
 
       if (activeIndex === null) {
-        smoothX += (pointerX - smoothX) * 0.04;
-        smoothY += (pointerY - smoothY) * 0.04;
+        smoothX += (pointerX - smoothX) * pointerAlpha;
+        smoothY += (pointerY - smoothY) * pointerAlpha;
       }
 
       layoutNodes();
       rafId = requestAnimationFrame(tick);
     };
 
-    layoutNodes();
-    window.addEventListener('resize', layoutNodes, { passive: true, signal });
-
-    if (!reducedMotion) {
-      rafId = requestAnimationFrame((now) => {
-        lastTime = now;
-        tick(now);
-      });
-    }
-
-    cleanupSaturn = () => {
-      savedAngle = angle;
-      controller.abort();
-      clearCloseTimer();
+    const stopLoop = () => {
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
         rafId = null;
       }
+    };
+
+    const startLoop = () => {
+      if (reducedMotion || rafId !== null || !inView || document.hidden) return;
+      rafId = requestAnimationFrame((now) => {
+        lastTime = now;
+        tick(now);
+      });
+    };
+
+    const handleResize = () => {
+      measure();
+      layoutNodes();
+    };
+
+    // TODO APO: Revisar si es necesario el fallback de resize o basta con ResizeObserver.
+
+    let resizeObserver: ResizeObserver | null = null;
+    if ('ResizeObserver' in window) {
+      resizeObserver = new ResizeObserver(handleResize);
+      resizeObserver.observe(root);
+      if (core) resizeObserver.observe(core);
+    } else {
+      window.addEventListener('resize', handleResize, { passive: true, signal });
+    }
+
+    let viewObserver: IntersectionObserver | null = null;
+    if ('IntersectionObserver' in window && !reducedMotion) {
+      viewObserver = new IntersectionObserver(
+        (entries) => {
+          inView = Boolean(entries[0]?.isIntersecting);
+          if (inView) {
+            startLoop();
+          } else {
+            stopLoop();
+          }
+        },
+        { threshold: 0 },
+      );
+      viewObserver.observe(root);
+    }
+
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.hidden) {
+          stopLoop();
+        } else {
+          startLoop();
+        }
+      },
+      { signal },
+    );
+
+    measure();
+    layoutNodes();
+    startLoop();
+
+    cleanupSaturn = () => {
+      savedAngle = angle;
+      controller.abort();
+      resizeObserver?.disconnect();
+      viewObserver?.disconnect();
+      clearCloseTimer();
+      stopLoop();
     };
   };
 

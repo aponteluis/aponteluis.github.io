@@ -1,0 +1,16 @@
+---
+import MediaFrame from './MediaFrame.astro';
+
+interface Props {
+  src?: string;
+  alt: string;
+}
+
+const { src, alt } = Astro.props;
+---
+
+<div class="profile-media reveal reveal-delay-1">
+  <figure class="profile-frame">
+    <MediaFrame src={src} alt={alt} />
+  </figure>
+</div>

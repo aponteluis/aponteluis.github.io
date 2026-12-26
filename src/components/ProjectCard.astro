@@ -1,4 +1,6 @@
 ---
+import CornerArrow from './CornerArrow.astro';
+
 interface Props {
   year: string;
   title: string;
@@ -16,14 +18,21 @@ const {
   href,
   delayClass = '',
 } = Astro.props;
+
+const isExternal = href?.startsWith('http');
 ---
 
 {href ? (
-  <a href={href} class:list={['project-item', 'reveal', delayClass]}>
+  <a
+    href={href}
+    class:list={['project-item', 'reveal', delayClass]}
+    target={isExternal ? '_blank' : undefined}
+    rel={isExternal ? 'noopener noreferrer' : undefined}
+  >
     <div class="project-head">
       <h3 class="project-title">
         <span>{title}</span>
-        <span class="project-arrow" aria-hidden="true">&#8599;</span>
+        <CornerArrow class="project-arrow" />
       </h3>
       <span class="project-year">{year}</span>
     </div>

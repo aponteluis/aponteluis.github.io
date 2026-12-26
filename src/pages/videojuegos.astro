@@ -1,0 +1,50 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import TopicIntro from '../components/TopicIntro.astro';
+import SectionHeader from '../components/SectionHeader.astro';
+import { SITE } from '../config/site';
+import { VIDEOJUEGOS, getOrbitItem } from '../config/topics';
+
+const item = getOrbitItem('videojuegos');
+---
+
+<MainLayout title={`${item.label} — ${SITE.title}`} description={item.description}>
+  <TopicIntro item={item} lead={VIDEOJUEGOS.lead} />
+
+  <section class="section">
+    <div class="container">
+      <SectionHeader title="Lorem ipsum" description="Ut enim ad minim veniam quis nostrud." />
+      <ul class="status-list">
+        {VIDEOJUEGOS.log.map((entry, index) => (
+          <li
+            class:list={['status-item', 'reveal', `reveal-delay-${Math.min(index + 1, 4)}`]}
+            data-active={entry.active ? 'true' : undefined}
+          >
+            <span class="status-node" aria-hidden="true"></span>
+            <div class="status-content">
+              <div class="status-head">
+                <h3 class="topic-block-title">{entry.title}</h3>
+                <span class="topic-meta">{entry.meta}</span>
+              </div>
+              <p class="topic-block-copy">{entry.note}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeader title="Dolor sit amet" />
+      <div class="topic-columns">
+        {VIDEOJUEGOS.notes.map(({ title, copy }, index) => (
+          <article class:list={['topic-block', 'reveal', `reveal-delay-${Math.min(index + 1, 4)}`]}>
+            <h3 class="topic-block-title">{title}</h3>
+            <p class="topic-block-copy">{copy}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</MainLayout>

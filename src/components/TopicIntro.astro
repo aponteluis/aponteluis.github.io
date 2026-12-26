@@ -1,0 +1,28 @@
+---
+import type { OrbitItem } from '../config/orbit';
+
+interface Props {
+  item: OrbitItem;
+  lead: string;
+}
+
+const { item, lead } = Astro.props;
+---
+
+<section class="container topic-intro">
+  <h1 class="topic-title">
+    <svg
+      class="topic-title-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.35"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      set:html={item.svg}
+    />
+    <span>{item.label}</span>
+  </h1>
+  <p class="topic-lead">{lead}</p>
+</section>

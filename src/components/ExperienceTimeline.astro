@@ -1,0 +1,31 @@
+---
+import type { ExperienceItem } from '../config/home';
+
+interface Props {
+  items: readonly ExperienceItem[];
+}
+
+const { items } = Astro.props;
+---
+
+<ol class="timeline">
+  {items.map(({ period, role, org, desc, current }, index) => {
+    const delayClass = `reveal-delay-${Math.min(index + 1, 4)}`;
+    return (
+      <li
+        class:list={['timeline-item', 'reveal', delayClass]}
+        data-current={current ? 'true' : undefined}
+      >
+        <span class="timeline-node" aria-hidden="true"></span>
+        <article class="timeline-row">
+          <div class="timeline-period">{period}</div>
+          <div>
+            <h3 class="timeline-role">{role}</h3>
+            <p class="timeline-org">{org}</p>
+            <p class="timeline-desc">{desc}</p>
+          </div>
+        </article>
+      </li>
+    );
+  })}
+</ol>

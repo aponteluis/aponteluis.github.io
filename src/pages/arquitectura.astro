@@ -1,0 +1,48 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+import TopicIntro from '../components/TopicIntro.astro';
+import SectionHeader from '../components/SectionHeader.astro';
+import { SITE } from '../config/site';
+import { ARQUITECTURA, getOrbitItem } from '../config/topics';
+
+const item = getOrbitItem('arquitectura');
+---
+
+<MainLayout title={`${item.label} — ${SITE.title}`} description={item.description}>
+  <TopicIntro item={item} lead={ARQUITECTURA.lead} />
+
+  <section class="section">
+    <div class="container">
+      <SectionHeader title="Lorem ipsum" description="Ut enim ad minim veniam quis nostrud." />
+      <ol class="arch-list">
+        {ARQUITECTURA.stages.map((stage, index) => (
+          <li class:list={['arch-row', 'reveal', `reveal-delay-${Math.min(index + 1, 4)}`]}>
+            <span class="topic-index">{stage.index}</span>
+            <div class="arch-main">
+              <h3 class="topic-block-title">{stage.title}</h3>
+              <p class="topic-block-copy">{stage.detail}</p>
+            </div>
+            <p class="arch-note">{stage.note}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <SectionHeader title="Dolor sit amet" />
+      <div class="topic-columns">
+        {ARQUITECTURA.references.map(({ title, meta, copy }, index) => (
+          <article class:list={['topic-block', 'reveal', `reveal-delay-${Math.min(index + 1, 4)}`]}>
+            <div class="design-study-head">
+              <h3 class="topic-block-title">{title}</h3>
+              <span class="topic-meta">{meta}</span>
+            </div>
+            <p class="topic-block-copy">{copy}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</MainLayout>
