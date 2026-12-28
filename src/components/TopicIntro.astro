@@ -13,6 +13,7 @@ const { item, lead } = Astro.props;
   <h1 class="topic-title">
     <svg
       class="topic-title-icon"
+      data-topic-icon={item.slug}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -22,7 +23,7 @@ const { item, lead } = Astro.props;
       aria-hidden="true"
       set:html={item.svg}
     />
-    <span>{item.label}</span>
+    <span data-topic-title-text>{item.label}</span>
   </h1>
   <p class="topic-lead">{lead}</p>
 </section>

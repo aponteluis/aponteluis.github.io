@@ -11,6 +11,7 @@ export const SITE = {
   brand: 'Aponte Luis',
   description: 'Portafolio de Aponte Luis',
   email: 'aponte.lo@outlook.com',
+  ogImage: '',
   socials: [
     { icon: 'github', label: 'GitHub', href: 'https://github.com/aponteluis' },
     { icon: 'linkedin', label: 'LinkedIn', href: 'https://www.linkedin.com/in/aponted' },

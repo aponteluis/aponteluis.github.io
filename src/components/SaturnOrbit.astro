@@ -14,6 +14,7 @@ const itemsJson = JSON.stringify(
           href={item.href}
           class="saturn-trigger"
           data-saturn-trigger={index}
+          data-saturn-slug={item.slug}
           aria-label={item.label}
         >
           <svg
@@ -60,18 +61,22 @@ const itemsJson = JSON.stringify(
   }
 
   let savedAngle = Math.PI / 9;
+  let activeRoot: HTMLElement | null = null;
   let cleanupSaturn: (() => void) | null = null;
 
   const initSaturn = () => {
-    cleanupSaturn?.();
-
     const root = document.querySelector<HTMLElement>('[data-saturn-root]');
-    const itemsEl = root?.querySelector<HTMLScriptElement>('[data-saturn-items]');
-    const popup = root?.querySelector<HTMLElement>('[data-saturn-popup]');
-    const popupTitle = root?.querySelector<HTMLElement>('[data-saturn-popup-title]');
-    const popupDesc = root?.querySelector<HTMLElement>('[data-saturn-popup-desc]');
+    if (!root || root === activeRoot) return;
 
-    if (!root || !itemsEl?.textContent || !popup || !popupTitle || !popupDesc) return;
+    cleanupSaturn?.();
+    activeRoot = root;
+
+    const itemsEl = root.querySelector<HTMLScriptElement>('[data-saturn-items]');
+    const popup = root.querySelector<HTMLElement>('[data-saturn-popup]');
+    const popupTitle = root.querySelector<HTMLElement>('[data-saturn-popup-title]');
+    const popupDesc = root.querySelector<HTMLElement>('[data-saturn-popup-desc]');
+
+    if (!itemsEl?.textContent || !popup || !popupTitle || !popupDesc) return;
 
     const controller = new AbortController();
     const { signal } = controller;
@@ -83,16 +88,23 @@ const itemsJson = JSON.stringify(
     const total = nodes.length;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    const isReturning =
+      !reducedMotion && document.documentElement.dataset.topicTransition === 'leave';
+    const returnSlug = isReturning ? document.documentElement.dataset.topicSlug : undefined;
+
     const BASE_SPEED = 0.00011;
 
     let angle = savedAngle;
-    let speed = BASE_SPEED;
+    let speed = isReturning ? 0 : BASE_SPEED;
     let targetSpeed = BASE_SPEED;
 
     let activeIndex: number | null = null;
     let closeTimer: number | null = null;
+    let resumeTimer: number | null = null;
     let rafId: number | null = null;
     let inView = true;
+    let isDeparting = false;
+    let waitingForResume = isReturning;
 
     let stageW = 0;
     let stageH = 0;
@@ -113,6 +125,13 @@ const itemsJson = JSON.stringify(
       if (closeTimer !== null) {
         window.clearTimeout(closeTimer);
         closeTimer = null;
+      }
+    };
+
+    const clearResumeTimer = () => {
+      if (resumeTimer !== null) {
+        window.clearTimeout(resumeTimer);
+        resumeTimer = null;
       }
     };
 
@@ -199,12 +218,13 @@ const itemsJson = JSON.stringify(
         el.style.zIndex = isFocused ? '4' : depth >= 0 ? '3' : '1';
       }
 
-      if (activeIndex !== null) {
+      if (activeIndex !== null && !isDeparting) {
         positionPopup(activeIndex);
       }
     };
 
     const syncUi = () => {
+      if (isDeparting) return;
       targetSpeed = activeIndex === null ? BASE_SPEED : 0;
 
       nodes.forEach((node, i) => {
@@ -235,6 +255,7 @@ const itemsJson = JSON.stringify(
     };
 
     const scheduleClose = () => {
+      if (isDeparting) return;
       clearCloseTimer();
       closeTimer = window.setTimeout(() => {
         activeIndex = null;
@@ -246,7 +267,7 @@ const itemsJson = JSON.stringify(
       link.addEventListener(
         'pointerenter',
         (event) => {
-          if (event.pointerType !== 'mouse') return;
+          if (isDeparting || event.pointerType !== 'mouse') return;
           clearCloseTimer();
           activeIndex = index;
           syncUi();
@@ -257,7 +278,7 @@ const itemsJson = JSON.stringify(
       link.addEventListener(
         'pointerleave',
         (event) => {
-          if (event.pointerType !== 'mouse') return;
+          if (isDeparting || event.pointerType !== 'mouse') return;
           scheduleClose();
         },
         { signal },
@@ -266,6 +287,7 @@ const itemsJson = JSON.stringify(
       link.addEventListener(
         'focus',
         () => {
+          if (isDeparting) return;
           clearCloseTimer();
           activeIndex = index;
           syncUi();
@@ -285,7 +307,7 @@ const itemsJson = JSON.stringify(
     popup.addEventListener(
       'pointerenter',
       (event) => {
-        if (event.pointerType !== 'mouse') return;
+        if (isDeparting || event.pointerType !== 'mouse') return;
         clearCloseTimer();
       },
       { signal },
@@ -294,7 +316,7 @@ const itemsJson = JSON.stringify(
     popup.addEventListener(
       'pointerleave',
       (event) => {
-        if (event.pointerType !== 'mouse') return;
+        if (isDeparting || event.pointerType !== 'mouse') return;
         scheduleClose();
       },
       { signal },
@@ -303,7 +325,7 @@ const itemsJson = JSON.stringify(
     document.addEventListener(
       'keydown',
       (event) => {
-        if (event.key !== 'Escape' || activeIndex === null) return;
+        if (isDeparting || event.key !== 'Escape' || activeIndex === null) return;
         clearCloseTimer();
         activeIndex = null;
         syncUi();
@@ -315,6 +337,7 @@ const itemsJson = JSON.stringify(
       root.addEventListener(
         'pointermove',
         (event) => {
+          if (isDeparting) return;
           const rect = root.getBoundingClientRect();
           if (rect.width === 0 || rect.height === 0) return;
           pointerX = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
@@ -361,12 +384,42 @@ const itemsJson = JSON.stringify(
     };
 
     const startLoop = () => {
-      if (reducedMotion || rafId !== null || !inView || document.hidden) return;
+      if (waitingForResume || isDeparting || reducedMotion || rafId !== null || !inView || document.hidden) {
+        return;
+      }
       rafId = requestAnimationFrame((now) => {
         lastTime = now;
         tick(now);
       });
     };
+
+    window.addEventListener(
+      'saturn:depart',
+      (event) => {
+        const slug = (event as CustomEvent<{ slug?: string }>).detail?.slug;
+        if (!slug) return;
+        const idx = triggers.findIndex((link) => link.dataset.saturnSlug === slug);
+        if (idx === -1) return;
+
+        isDeparting = true;
+        clearCloseTimer();
+        stopLoop();
+        activeIndex = idx;
+
+        popup.classList.remove('is-visible');
+        popup.setAttribute('aria-hidden', 'true');
+        popup.style.visibility = 'hidden';
+
+        nodes.forEach((node, i) => {
+          node.dataset.active = i === idx ? 'true' : 'false';
+        });
+        triggers[idx].style.transition = 'none';
+        triggers[idx].style.color = 'var(--text)';
+
+        layoutNodes();
+      },
+      { signal },
+    );
 
     const handleResize = () => {
       measure();
@@ -414,18 +467,43 @@ const itemsJson = JSON.stringify(
 
     measure();
     layoutNodes();
-    startLoop();
+
+    if (returnSlug) {
+      const returnSvg = root.querySelector<SVGSVGElement>(
+        `[data-saturn-slug="${returnSlug}"] .saturn-svg`,
+      );
+      if (returnSvg) {
+        returnSvg.style.setProperty('view-transition-name', 'topic-icon');
+        returnSvg.dataset.vtActive = 'true';
+      }
+    }
+
+    if (waitingForResume) {
+      const resumeOrbit = () => {
+        if (!waitingForResume) return;
+        waitingForResume = false;
+        clearResumeTimer();
+        startLoop();
+      };
+      window.addEventListener('saturn:resume', resumeOrbit, { once: true, signal });
+      resumeTimer = window.setTimeout(resumeOrbit, 750);
+    } else {
+      startLoop();
+    }
 
     cleanupSaturn = () => {
       savedAngle = angle;
+      activeRoot = null;
       controller.abort();
       resizeObserver?.disconnect();
       viewObserver?.disconnect();
       clearCloseTimer();
+      clearResumeTimer();
       stopLoop();
     };
   };
 
+  document.addEventListener('astro:after-swap', initSaturn);
   document.addEventListener('astro:page-load', initSaturn);
   document.addEventListener('astro:before-swap', () => {
     cleanupSaturn?.();
