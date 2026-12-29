@@ -1,0 +1,550 @@
+<div class="footer-planet" data-footer-planet aria-hidden="true">
+  <canvas class="footer-planet-canvas" data-footer-planet-canvas></canvas>
+</div>
+
+<script>
+  type LonLat = readonly [number, number];
+
+  const DEG = Math.PI / 180;
+  const MAX_SEG_DEG = 5;
+
+  const NORTH_AMERICA: readonly LonLat[] = [
+    [-165, 62], [-162, 66], [-156, 71], [-140, 70], [-125, 70], [-110, 68],
+    [-95, 68], [-94, 62], [-90, 57], [-80, 52], [-78, 60], [-64, 60],
+    [-56, 52], [-60, 46], [-66, 44], [-70, 42], [-74, 40], [-76, 35],
+    [-81, 30], [-80, 25], [-82, 27], [-84, 30], [-90, 29], [-97, 26],
+    [-97, 21], [-90, 21], [-87, 21], [-88, 16], [-83, 15], [-83, 10],
+    [-78, 9], [-80, 8], [-85, 10], [-92, 15], [-100, 17], [-105, 20],
+    [-110, 25], [-110, 23], [-114, 28], [-117, 32], [-121, 35], [-124, 40],
+    [-124, 48], [-130, 54], [-138, 59], [-152, 60], [-162, 55],
+  ];
+
+  const GREENLAND: readonly LonLat[] = [
+    [-44, 60], [-35, 66], [-22, 70], [-18, 77], [-25, 82],
+    [-45, 83], [-62, 81], [-72, 77], [-58, 74], [-53, 68], [-51, 63],
+  ];
+
+  const CUBA: readonly LonLat[] = [
+    [-84.5, 22], [-79, 23], [-74.5, 20], [-77, 19.8], [-82, 22],
+  ];
+
+  const SOUTH_AMERICA: readonly LonLat[] = [
+    [-78, 9], [-75, 11], [-71, 12], [-62, 10], [-52, 5], [-49, 0],
+    [-35, -6], [-35, -10], [-39, -15], [-41, -22], [-48, -26], [-53, -34],
+    [-58, -38], [-65, -42], [-68, -50], [-67, -55], [-72, -55], [-75, -48],
+    [-73, -40], [-71, -30], [-70, -18], [-77, -12], [-81, -5], [-79, 2],
+  ];
+
+  const ICELAND: readonly LonLat[] = [
+    [-24, 65], [-19, 66], [-14, 65], [-16, 63.5], [-22, 63.8],
+  ];
+
+  const GREAT_BRITAIN: readonly LonLat[] = [
+    [-5, 50], [1, 51], [1.5, 53], [-2, 55], [-2, 58], [-5, 58.5], [-6, 56], [-3, 53.5], [-5, 51.5],
+  ];
+
+  const IRELAND: readonly LonLat[] = [
+    [-10, 52], [-6, 52], [-6, 55], [-9.5, 54.5],
+  ];
+
+  const EURASIA_COAST: readonly LonLat[] = [
+    [-9, 37], [-9, 43], [-2, 43.5], [-5, 48], [2, 51], [8, 54],
+    [8.5, 57], [10.5, 57.5], [10, 54.5], [19, 54.5], [24, 57], [28, 60],
+    [21, 61], [25, 65], [18, 60], [13, 56], [11, 59], [5, 60],
+    [8, 64], [15, 69], [26, 71], [32, 69], [42, 66], [55, 68],
+    [68, 72], [85, 73], [105, 77], [125, 73], [145, 71], [170, 69],
+    [179, 66], [162, 60], [160, 56], [156, 51], [155, 57], [142, 59],
+    [136, 54], [140, 48], [132, 43], [129, 35], [126, 35], [126, 39],
+    [121, 39], [122, 31], [119, 25], [113, 22], [108, 21], [109, 12],
+    [105, 9], [101, 13], [104, 1.5], [100, 5], [97, 16], [92, 22],
+    [88, 22], [80, 14], [77.5, 8], [73, 15], [70, 22], [62, 25],
+    [56, 27], [48, 30], [52, 24], [59, 22], [53, 16], [44, 12.5],
+    [39, 21], [34.5, 29], [32.5, 31], [35.5, 33], [36, 36.5], [27, 37],
+    [26, 40], [23, 37], [20, 40], [14, 45.5], [18, 40.5], [15.5, 38],
+    [12, 42], [9, 44.5], [5, 43.3], [3, 42], [-1, 37.5], [-5.5, 36],
+  ];
+
+  const EUROPE_FILL: readonly LonLat[] = [
+    [-9, 37], [-9, 43], [-2, 43.5], [-5, 48], [2, 51], [8, 54],
+    [8.5, 57], [10.5, 57.5], [10, 54.5], [19, 54.5], [24, 57], [28, 60],
+    [21, 61], [25, 65], [18, 60], [13, 56], [11, 59], [5, 60],
+    [8, 64], [15, 69], [26, 71], [32, 69], [42, 66], [58, 69],
+    [58, 52], [46, 43], [36, 42], [26, 40], [23, 37], [20, 40],
+    [14, 45.5], [18, 40.5], [15.5, 38], [12, 42], [9, 44.5], [5, 43.3],
+    [3, 42], [-1, 37.5], [-5.5, 36],
+  ];
+
+  const WEST_ASIA_FILL: readonly LonLat[] = [
+    [54, 68], [68, 72], [85, 73], [102, 75], [100, 55], [100, 35], [100, 14],
+    [101, 13], [104, 1.5], [100, 5], [97, 16], [92, 22], [88, 22],
+    [80, 14], [77.5, 8], [73, 15], [70, 22], [62, 25], [56, 27],
+    [48, 30], [52, 24], [59, 22], [53, 16], [44, 12.5], [39, 21],
+    [34.5, 29], [32.5, 31], [35.5, 33], [36, 36.5], [27, 37], [26, 40],
+    [36, 42], [46, 43], [54, 52],
+  ];
+
+  const EAST_ASIA_FILL: readonly LonLat[] = [
+    [96, 75], [105, 77], [125, 73], [145, 71], [170, 69], [179, 66],
+    [162, 60], [160, 56], [156, 51], [155, 57], [142, 59], [136, 54],
+    [140, 48], [132, 43], [129, 35], [126, 35], [126, 39], [121, 39],
+    [122, 31], [119, 25], [113, 22], [108, 21], [109, 12], [105, 9],
+    [101, 13], [97, 16], [96, 35], [96, 55],
+  ];
+
+  const AFRICA: readonly LonLat[] = [
+    [-6, 35.8], [-10, 31], [-17, 21], [-17.5, 14.5], [-14, 9], [-7, 4.5],
+    [1, 6], [6, 4.5], [9.5, 4], [9, -1], [13, -8], [12, -18],
+    [15, -26], [18.5, -34.3], [26, -33.5], [32.5, -28], [35, -20], [40.5, -11],
+    [39.5, -4], [45, 2], [51, 11.5], [43.5, 12], [39, 17], [35, 25],
+    [32.5, 31], [25, 31.5], [15, 32], [10.5, 37], [3, 36.8], [-2, 35.2],
+  ];
+
+  const MADAGASCAR: readonly LonLat[] = [
+    [49.5, -12], [50.3, -16], [47, -25], [44, -25], [44, -19], [47, -15],
+  ];
+
+  const JAPAN: readonly LonLat[] = [
+    [141, 41], [144, 43], [141, 45], [139.5, 39], [140.5, 35],
+    [136, 33.5], [130, 32], [131, 34], [136, 36.5], [140, 40],
+  ];
+
+  const PHILIPPINES: readonly LonLat[] = [
+    [121, 18.5], [123, 14], [126, 7], [122, 7], [120, 14],
+  ];
+
+  const SUMATRA: readonly LonLat[] = [
+    [95.5, 5.5], [99, 3], [105.5, -5.5], [103, -5.5], [97.5, 1.5],
+  ];
+
+  const BORNEO: readonly LonLat[] = [
+    [117, 6.5], [118.5, 1], [116, -3.5], [110, -3], [109, 1], [115, 5],
+  ];
+
+  const NEW_GUINEA: readonly LonLat[] = [
+    [131, -1.5], [141, -3], [150, -10], [146, -9], [141, -8], [136, -5], [132, -3],
+  ];
+
+  const AUSTRALIA: readonly LonLat[] = [
+    [114, -22], [122, -17], [129, -14], [136, -12], [137, -16], [142, -11],
+    [146, -18], [153.5, -28], [150, -37], [141, -38.5], [135, -34], [128, -32],
+    [115, -34], [113, -27],
+  ];
+
+  const NEW_ZEALAND_N: readonly LonLat[] = [
+    [173, -35], [178, -38], [175, -41.5], [174, -39],
+  ];
+
+  const NEW_ZEALAND_S: readonly LonLat[] = [
+    [173, -41], [171, -44.5], [167, -46.5], [168, -44], [171, -42],
+  ];
+
+  const ANTARCTICA: readonly LonLat[] = [
+    [-180, -72], [-150, -74], [-120, -73], [-90, -72], [-60, -64],
+    [-30, -71], [0, -70], [30, -69], [60, -68], [90, -66],
+    [120, -67], [150, -68], [175, -72],
+  ];
+
+  const SHARED_LAND = [
+    NORTH_AMERICA,
+    GREENLAND,
+    CUBA,
+    SOUTH_AMERICA,
+    ICELAND,
+    GREAT_BRITAIN,
+    IRELAND,
+    AFRICA,
+    MADAGASCAR,
+    JAPAN,
+    PHILIPPINES,
+    SUMATRA,
+    BORNEO,
+    NEW_GUINEA,
+    AUSTRALIA,
+    NEW_ZEALAND_N,
+    NEW_ZEALAND_S,
+    ANTARCTICA,
+  ];
+
+  const toVec = (lonDeg: number, latDeg: number): [number, number, number] => {
+    const lon = lonDeg * DEG;
+    const lat = latDeg * DEG;
+    const cosLat = Math.cos(lat);
+    return [cosLat * Math.sin(lon), Math.sin(lat), cosLat * Math.cos(lon)];
+  };
+
+  const buildRing = (pts: readonly LonLat[]): Float32Array => {
+    const out: number[] = [];
+    const len = pts.length;
+    for (let i = 0; i < len; i++) {
+      const [lon1, lat1] = pts[i];
+      const [lon2, lat2] = pts[(i + 1) % len];
+      const [x1, y1, z1] = toVec(lon1, lat1);
+      const [x2, y2, z2] = toVec(lon2, lat2);
+
+      const dot = Math.min(1, Math.max(-1, x1 * x2 + y1 * y2 + z1 * z2));
+      const angleDeg = Math.acos(dot) / DEG;
+      const steps = Math.max(1, Math.ceil(angleDeg / MAX_SEG_DEG));
+
+      for (let s = 0; s < steps; s++) {
+        const t = s / steps;
+        const x = x1 + (x2 - x1) * t;
+        const y = y1 + (y2 - y1) * t;
+        const z = z1 + (z2 - z1) * t;
+        const inv = 1 / Math.hypot(x, y, z);
+        out.push(x * inv, y * inv, z * inv);
+      }
+    }
+    return new Float32Array(out);
+  };
+
+  const SHARED_RINGS = SHARED_LAND.map(buildRing);
+  const FILL_RINGS = [
+    ...SHARED_RINGS,
+    buildRing(EUROPE_FILL),
+    buildRing(WEST_ASIA_FILL),
+    buildRing(EAST_ASIA_FILL),
+  ];
+  const COAST_RINGS = [...SHARED_RINGS, buildRing(EURASIA_COAST)];
+
+  const BASE_VEL = -0.000055;
+  let savedLon = -102 * DEG;
+  let savedLat = -24 * DEG;
+
+  let activeRoot: HTMLElement | null = null;
+  let cleanupPlanet: (() => void) | null = null;
+
+  const clamp = (value: number, min: number, max: number) =>
+    Math.min(max, Math.max(min, value));
+
+  const initFooterPlanet = () => {
+    const root = document.querySelector<HTMLElement>('[data-footer-planet]');
+    if (!root || root === activeRoot) return;
+
+    cleanupPlanet?.();
+    activeRoot = root;
+
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-footer-planet-canvas]');
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+
+    let lon = savedLon;
+    let lat = savedLat;
+    let velLon = BASE_VEL;
+
+    let isDragging = false;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+
+    let inView = true;
+    let rafId: number | null = null;
+    let lastTime = performance.now();
+
+    const draw = () => {
+      if (width === 0 || height === 0) return;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      const radius = Math.min(Math.max(width * 0.78, 420), 1350);
+      const capHeight = Math.min(height - 2, radius * 0.35);
+      const cx = width / 2;
+      const cy = height + radius - capHeight;
+
+      const cosL = Math.cos(lon);
+      const sinL = Math.sin(lon);
+      const cosP = Math.cos(lat);
+      const sinP = Math.sin(lat);
+
+      const minVisY = (cy - (height + 8)) / radius;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.clip();
+
+      ctx.fillStyle = '#0e0e0f';
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.fillStyle = '#18181a';
+      for (let r = 0; r < FILL_RINGS.length; r++) {
+        const ring = FILL_RINGS[r];
+        const count = ring.length / 3;
+        let hasVisible = false;
+        let inFrame = false;
+
+        for (let i = 0; i < count; i++) {
+          const idx = i * 3;
+          const x0 = ring[idx];
+          const y0 = ring[idx + 1];
+          const z0 = ring[idx + 2];
+          const z1 = z0 * cosL + x0 * sinL;
+          const y2 = y0 * cosP - z1 * sinP;
+          const z2 = y0 * sinP + z1 * cosP;
+          if (z2 > 0) {
+            hasVisible = true;
+            if (y2 >= minVisY) inFrame = true;
+          }
+        }
+        if (!hasVisible || !inFrame) continue;
+
+        ctx.beginPath();
+        let prevX = 0;
+        let prevY = 0;
+        let prevZ = 0;
+
+        for (let i = 0; i <= count; i++) {
+          const idx = (i % count) * 3;
+          const x0 = ring[idx];
+          const y0 = ring[idx + 1];
+          const z0 = ring[idx + 2];
+
+          const x1 = x0 * cosL - z0 * sinL;
+          const z1 = z0 * cosL + x0 * sinL;
+          const y2 = y0 * cosP - z1 * sinP;
+          const z2 = y0 * sinP + z1 * cosP;
+
+          if (i > 0 && (prevZ > 0) !== (z2 > 0)) {
+            const t = prevZ / (prevZ - z2);
+            const hx = prevX + (x1 - prevX) * t;
+            const hy = prevY + (y2 - prevY) * t;
+            const hLen = Math.hypot(hx, hy) || 1;
+            ctx.lineTo(cx + (hx / hLen) * radius, cy - (hy / hLen) * radius);
+          }
+
+          let sx: number;
+          let sy: number;
+          if (z2 >= 0) {
+            sx = cx + x1 * radius;
+            sy = cy - y2 * radius;
+          } else {
+            const len = Math.hypot(x1, y2) || 1;
+            sx = cx + (x1 / len) * radius;
+            sy = cy - (y2 / len) * radius;
+          }
+
+          if (i === 0) {
+            ctx.moveTo(sx, sy);
+          } else {
+            ctx.lineTo(sx, sy);
+          }
+
+          prevX = x1;
+          prevY = y2;
+          prevZ = z2;
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = 'rgba(237, 237, 237, 0.22)';
+      ctx.lineWidth = 0.9;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+
+      for (let c = 0; c < COAST_RINGS.length; c++) {
+        const ring = COAST_RINGS[c];
+        const count = ring.length / 3;
+        let prevX = 0;
+        let prevY = 0;
+        let prevZ = 0;
+        let penDown = false;
+
+        for (let i = 0; i <= count; i++) {
+          const idx = (i % count) * 3;
+          const x0 = ring[idx];
+          const y0 = ring[idx + 1];
+          const z0 = ring[idx + 2];
+
+          const x1 = x0 * cosL - z0 * sinL;
+          const z1 = z0 * cosL + x0 * sinL;
+          const y2 = y0 * cosP - z1 * sinP;
+          const z2 = y0 * sinP + z1 * cosP;
+
+          if (z2 > 0) {
+            if (!penDown) {
+              if (i > 0 && prevZ <= 0) {
+                const t = prevZ / (prevZ - z2);
+                const hx = prevX + (x1 - prevX) * t;
+                const hy = prevY + (y2 - prevY) * t;
+                const hLen = Math.hypot(hx, hy) || 1;
+                ctx.moveTo(cx + (hx / hLen) * radius, cy - (hy / hLen) * radius);
+                ctx.lineTo(cx + x1 * radius, cy - y2 * radius);
+              } else {
+                ctx.moveTo(cx + x1 * radius, cy - y2 * radius);
+              }
+              penDown = true;
+            } else {
+              ctx.lineTo(cx + x1 * radius, cy - y2 * radius);
+            }
+          } else if (penDown) {
+            const t = prevZ / (prevZ - z2);
+            const hx = prevX + (x1 - prevX) * t;
+            const hy = prevY + (y2 - prevY) * t;
+            const hLen = Math.hypot(hx, hy) || 1;
+            ctx.lineTo(cx + (hx / hLen) * radius, cy - (hy / hLen) * radius);
+            penDown = false;
+          }
+
+          prevX = x1;
+          prevY = y2;
+          prevZ = z2;
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, Math.PI, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(237, 237, 237, 0.18)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    };
+
+    const resize = () => {
+      const rect = root.getBoundingClientRect();
+      width = rect.width;
+      height = rect.height;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.round(width * dpr));
+      canvas.height = Math.max(1, Math.round(height * dpr));
+      draw();
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(now - lastTime, 64);
+      lastTime = now;
+
+      if (!isDragging) {
+        const decay = 1 - Math.exp(-0.003 * dt);
+        velLon += (BASE_VEL - velLon) * decay;
+        lon += velLon * dt;
+      }
+
+      savedLon = lon;
+      savedLat = lat;
+
+      draw();
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const stopLoop = () => {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    const startLoop = () => {
+      if (reducedMotion || rafId !== null || !inView || document.hidden) return;
+      rafId = requestAnimationFrame((now) => {
+        lastTime = now;
+        tick(now);
+      });
+    };
+
+    if (!reducedMotion) {
+      root.addEventListener(
+        'pointerdown',
+        (event) => {
+          if (event.button !== 0) return;
+          isDragging = true;
+          root.dataset.dragging = 'true';
+          lastPointerX = event.clientX;
+          lastPointerY = event.clientY;
+          root.setPointerCapture(event.pointerId);
+        },
+        { signal },
+      );
+
+      root.addEventListener(
+        'pointermove',
+        (event) => {
+          if (!isDragging) return;
+          const dx = event.clientX - lastPointerX;
+          const dy = event.clientY - lastPointerY;
+          lastPointerX = event.clientX;
+          lastPointerY = event.clientY;
+
+          lon -= dx * 0.0036;
+          velLon = clamp(-dx * 0.00024, -0.006, 0.006);
+          lat = clamp(lat + dy * 0.0028, -75 * DEG, 45 * DEG);
+        },
+        { signal },
+      );
+
+      const endDrag = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        root.dataset.dragging = 'false';
+      };
+
+      root.addEventListener('pointerup', endDrag, { signal });
+      root.addEventListener('pointercancel', endDrag, { signal });
+    }
+
+    let resizeObserver: ResizeObserver | null = null;
+    if ('ResizeObserver' in window) {
+      resizeObserver = new ResizeObserver(resize);
+      resizeObserver.observe(root);
+    } else {
+      window.addEventListener('resize', resize, { passive: true, signal });
+    }
+
+    let viewObserver: IntersectionObserver | null = null;
+    if ('IntersectionObserver' in window && !reducedMotion) {
+      viewObserver = new IntersectionObserver(
+        (entries) => {
+          inView = Boolean(entries[0]?.isIntersecting);
+          if (inView) {
+            startLoop();
+          } else {
+            stopLoop();
+          }
+        },
+        { threshold: 0 },
+      );
+      viewObserver.observe(root);
+    }
+
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.hidden) {
+          stopLoop();
+        } else {
+          startLoop();
+        }
+      },
+      { signal },
+    );
+
+    resize();
+    startLoop();
+
+    cleanupPlanet = () => {
+      savedLon = lon;
+      savedLat = lat;
+      activeRoot = null;
+      controller.abort();
+      resizeObserver?.disconnect();
+      viewObserver?.disconnect();
+      stopLoop();
+    };
+  };
+
+  document.addEventListener('astro:after-swap', initFooterPlanet);
+  document.addEventListener('astro:page-load', initFooterPlanet);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupPlanet?.();
+    cleanupPlanet = null;
+  });
+</script>

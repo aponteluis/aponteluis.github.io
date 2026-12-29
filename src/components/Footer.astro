@@ -1,8 +1,10 @@
 ---
 import { SITE } from '../config/site';
+import FooterPlanet from './FooterPlanet.astro';
 ---
 
 <footer class="site-footer">
+  <FooterPlanet />
   <div class="container footer-row">
     <span>{SITE.brand} &middot; {new Date().getFullYear()}</span>
   </div>
