@@ -6,6 +6,8 @@ import ProfileFrame from '../components/ProfileFrame.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import ExperienceTimeline from '../components/ExperienceTimeline.astro';
 import SaturnOrbit from '../components/SaturnOrbit.astro';
+import ScrollRail from '../components/ScrollRail.astro';
+
 import { SITE } from '../config/site';
 import { PROFILE, PROJECTS, EXPERIENCE } from '../config/home';
 
@@ -15,16 +17,21 @@ const contactLinks = (['mail', 'linkedin'] as const)
 ---
 
 <MainLayout isHome>
+  <ScrollRail />
   <SaturnOrbit>
-    <section class="container hero">
+    <section id="inicio" class="container hero">
       <p class="hero-kicker">Halo, soy</p>
       <h1 class="hero-title">{SITE.brand}</h1>
-      <!-- <p class="hero-lead">Test</p> -->
       <p class="hero-desc">
         ¡Bienvenido!
       </p>
       <div class="hero-socials">
         <SocialBar iconOnly />
+      </div>
+      <div class="hero-cta">
+        <button type="button" class="hero-explore" data-cmd-open>
+          <span>Explorar</span>
+        </button>
       </div>
     </section>
   </SaturnOrbit>
@@ -47,6 +54,18 @@ const contactLinks = (['mail', 'linkedin'] as const)
               <li>{item}</li>
             ))}
           </ul>
+          {SITE.cvUrl && (
+            <div class="profile-cv reveal reveal-delay-2">
+              <a
+                href={SITE.cvUrl}
+                class="project-ext-link"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>CV</span>
+              </a>
+            </div>
+          )}
         </div>
         <ProfileFrame src={PROFILE.image.src} alt={PROFILE.image.alt} />
       </div>

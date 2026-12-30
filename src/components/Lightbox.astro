@@ -1,0 +1,199 @@
+<dialog class="lightbox" data-lightbox aria-label="Visor de imagen">
+  <div class="lightbox-stage">
+    <button type="button" class="lightbox-close" data-lightbox-close aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+
+    <div class="lightbox-media">
+      <button type="button" class="lightbox-nav lightbox-nav--prev" data-lightbox-prev aria-label="Anterior" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 6l-6 6 6 6" />
+        </svg>
+      </button>
+
+      <img class="lightbox-img" data-lightbox-img alt="" decoding="async" />
+
+      <button type="button" class="lightbox-nav lightbox-nav--next" data-lightbox-next aria-label="Siguiente" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="lightbox-caption">
+      <span class="lightbox-title" data-lightbox-title></span>
+      <span class="lightbox-meta" data-lightbox-meta></span>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  let cleanupLightbox: (() => void) | null = null;
+
+  const initLightbox = () => {
+    cleanupLightbox?.();
+    cleanupLightbox = null;
+
+    const dialog = document.querySelector<HTMLDialogElement>('[data-lightbox]');
+    const stageEl = dialog?.querySelector<HTMLElement>('.lightbox-stage');
+    const mediaEl = dialog?.querySelector<HTMLElement>('.lightbox-media');
+    const imgEl = dialog?.querySelector<HTMLImageElement>('[data-lightbox-img]');
+    const titleEl = dialog?.querySelector<HTMLElement>('[data-lightbox-title]');
+    const metaEl = dialog?.querySelector<HTMLElement>('[data-lightbox-meta]');
+    const closeBtn = dialog?.querySelector<HTMLButtonElement>('[data-lightbox-close]');
+    const prevBtn = dialog?.querySelector<HTMLButtonElement>('[data-lightbox-prev]');
+    const nextBtn = dialog?.querySelector<HTMLButtonElement>('[data-lightbox-next]');
+
+    if (!dialog || !imgEl || !titleEl || !metaEl || !closeBtn || !prevBtn || !nextBtn) return;
+
+    const triggers = Array.from(document.querySelectorAll<HTMLElement>('[data-lightbox-src]'));
+    if (triggers.length === 0) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let activeIndex = 0;
+    let closeTimer: number | null = null;
+
+    const showIndex = (index: number) => {
+      activeIndex = ((index % triggers.length) + triggers.length) % triggers.length;
+      const item = triggers[activeIndex];
+      const src = item.dataset.lightboxSrc ?? '';
+      if (!src) return;
+
+      imgEl.src = src;
+      imgEl.alt = item.dataset.lightboxAlt ?? item.dataset.lightboxTitle ?? '';
+      titleEl.textContent = item.dataset.lightboxTitle ?? '';
+      metaEl.textContent = item.dataset.lightboxMeta ?? '';
+
+      const hasMultiple = triggers.length > 1;
+      prevBtn.hidden = !hasMultiple;
+      nextBtn.hidden = !hasMultiple;
+    };
+
+    const finishClose = () => {
+      if (closeTimer !== null) {
+        window.clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      delete dialog.dataset.closing;
+      delete document.documentElement.dataset.lightboxOpen;
+      if (dialog.open) dialog.close();
+    };
+
+    const openAt = (index: number) => {
+      if (closeTimer !== null) {
+        window.clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      showIndex(index);
+      if (dialog.open && dialog.dataset.closing === 'true') {
+        delete dialog.dataset.closing;
+        document.documentElement.dataset.lightboxOpen = 'true';
+        return;
+      }
+      delete dialog.dataset.closing;
+      document.documentElement.dataset.lightboxOpen = 'true';
+      if (!dialog.open) dialog.showModal();
+    };
+
+    const closeLightbox = (immediate = false) => {
+      if (!dialog.open) {
+        delete document.documentElement.dataset.lightboxOpen;
+        return;
+      }
+
+      if (immediate || reducedMotion) {
+        finishClose();
+        return;
+      }
+
+      if (dialog.dataset.closing === 'true') return;
+      dialog.dataset.closing = 'true';
+      delete document.documentElement.dataset.lightboxOpen;
+      closeTimer = window.setTimeout(finishClose, 240);
+    };
+
+    triggers.forEach((trigger, index) => {
+      trigger.addEventListener('click', () => openAt(index), { signal });
+      trigger.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openAt(index);
+          }
+        },
+        { signal },
+      );
+    });
+
+    closeBtn.addEventListener('click', () => closeLightbox(), { signal });
+    prevBtn.addEventListener('click', () => showIndex(activeIndex - 1), { signal });
+    nextBtn.addEventListener('click', () => showIndex(activeIndex + 1), { signal });
+
+    dialog.addEventListener(
+      'close',
+      () => {
+        if (closeTimer !== null) {
+          window.clearTimeout(closeTimer);
+          closeTimer = null;
+        }
+        delete dialog.dataset.closing;
+        delete document.documentElement.dataset.lightboxOpen;
+      },
+      { signal },
+    );
+
+    dialog.addEventListener(
+      'cancel',
+      (event) => {
+        event.preventDefault();
+        closeLightbox();
+      },
+      { signal },
+    );
+
+    dialog.addEventListener(
+      'click',
+      (event) => {
+        if (
+          event.target === dialog ||
+          (stageEl && event.target === stageEl) ||
+          (mediaEl && event.target === mediaEl)
+        ) {
+          closeLightbox();
+        }
+      },
+      { signal },
+    );
+
+    dialog.addEventListener(
+      'keydown',
+      (event) => {
+        if (!dialog.open || triggers.length <= 1) return;
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          showIndex(activeIndex - 1);
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          showIndex(activeIndex + 1);
+        }
+      },
+      { signal },
+    );
+
+    cleanupLightbox = () => {
+      controller.abort();
+      closeLightbox(true);
+    };
+  };
+
+  document.addEventListener('astro:page-load', initLightbox);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupLightbox?.();
+    cleanupLightbox = null;
+  });
+</script>

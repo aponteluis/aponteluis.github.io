@@ -23,13 +23,15 @@ const PATHS: Record<SocialIcon, string> = {
 <ul class="social-bar" aria-label="Redes y contacto">
   {items.map(({ icon, label, href }) => {
     const isExternal = href.startsWith('http');
+    const emailAddress = icon === 'mail' ? href.replace(/^mailto:/, '') : undefined;
     return (
       <li>
         <a
           href={href}
           class="icon-btn"
-          aria-label={label}
-          title={label}
+          aria-label={emailAddress ? `Copiar correo ${emailAddress}` : label}
+          title={emailAddress ? `Copiar ${emailAddress}` : label}
+          data-copy-email={emailAddress}
           target={isExternal ? '_blank' : undefined}
           rel={isExternal ? 'noopener noreferrer' : undefined}
         >
@@ -37,6 +39,12 @@ const PATHS: Record<SocialIcon, string> = {
             <path d={PATHS[icon]} />
           </svg>
           {!iconOnly && <span>{label}</span>}
+          {emailAddress && (
+            <>
+              <span class="copy-toast" aria-hidden="true">Copiado</span>
+              <span class="sr-only" aria-live="polite" data-copy-live></span>
+            </>
+          )}
         </a>
       </li>
     );

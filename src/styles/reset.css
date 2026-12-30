@@ -25,6 +25,14 @@ html.intro-lock body {
   touch-action: none;
 }
 
+html[data-cmd-open='true'],
+html[data-cmd-open='true'] body,
+html[data-lightbox-open='true'],
+html[data-lightbox-open='true'] body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 h1, h2, h3, p, ul, ol, figure {
   margin: 0;
   padding: 0;

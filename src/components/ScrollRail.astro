@@ -1,0 +1,140 @@
+---
+import { HOME_SECTIONS } from '../config/home';
+---
+
+<nav
+  class="scroll-rail"
+  data-scroll-rail
+  data-visible="false"
+  aria-hidden="true"
+  inert
+  aria-label="Secciones de la página"
+>
+  <ol class="scroll-rail-list">
+    {HOME_SECTIONS.map(({ id, label }, index) => (
+      <li class="scroll-rail-item">
+        <a
+          href={`#${id}`}
+          class="scroll-rail-link"
+          data-rail-target={id}
+          data-active={index === 0 ? 'true' : 'false'}
+          aria-label={label}
+        >
+          <span class="scroll-rail-label">{label}</span>
+          <span class="scroll-rail-node" aria-hidden="true"></span>
+        </a>
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<script>
+  let cleanupRail: (() => void) | null = null;
+
+  const initScrollRail = () => {
+    cleanupRail?.();
+    cleanupRail = null;
+
+    const rail = document.querySelector<HTMLElement>('[data-scroll-rail]');
+    if (!rail) return;
+
+    const links = Array.from(rail.querySelectorAll<HTMLAnchorElement>('[data-rail-target]'));
+    const pairs = links
+      .map((link) => {
+        const id = link.dataset.railTarget;
+        const section = id ? document.getElementById(id) : null;
+        return section ? { link, section } : null;
+      })
+      .filter((entry): entry is { link: HTMLAnchorElement; section: HTMLElement } => entry !== null);
+
+    if (pairs.length === 0) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let rafId: number | null = null;
+
+    const inicioLink = rail.querySelector<HTMLAnchorElement>('[data-rail-target="inicio"]');
+    inicioLink?.addEventListener(
+      'click',
+      (event) => {
+        event.preventDefault();
+        if (window.location.hash) {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+        window.scrollTo({
+          top: 0,
+          behavior: reducedMotion ? 'auto' : 'smooth',
+        });
+      },
+      { signal },
+    );
+
+    const update = () => {
+      rafId = null;
+      const viewportMid = window.innerHeight * 0.5;
+      const atBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24;
+
+      let activeIndex = 0;
+
+      if (atBottom) {
+        activeIndex = pairs.length - 1;
+      } else {
+        let bestDist = Number.POSITIVE_INFINITY;
+        for (let i = 0; i < pairs.length; i++) {
+          const rect = pairs[i].section.getBoundingClientRect();
+          const sectionMid = rect.top + rect.height * 0.5;
+          const dist = Math.abs(sectionMid - viewportMid);
+          if (dist < bestDist) {
+            bestDist = dist;
+            activeIndex = i;
+          }
+        }
+      }
+
+      const showRail = activeIndex > 0;
+      rail.dataset.visible = showRail ? 'true' : 'false';
+      if (showRail) {
+        rail.removeAttribute('aria-hidden');
+        rail.inert = false;
+      } else {
+        rail.setAttribute('aria-hidden', 'true');
+        rail.inert = true;
+      }
+
+      for (let i = 0; i < pairs.length; i++) {
+        const active = i === activeIndex;
+        pairs[i].link.dataset.active = active ? 'true' : 'false';
+        if (active) {
+          pairs[i].link.setAttribute('aria-current', 'location');
+        } else {
+          pairs[i].link.removeAttribute('aria-current');
+        }
+      }
+    };
+
+    const schedule = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(update);
+    };
+
+    window.addEventListener('scroll', schedule, { passive: true, signal });
+    window.addEventListener('resize', schedule, { passive: true, signal });
+    update();
+
+    cleanupRail = () => {
+      controller.abort();
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+  };
+
+  document.addEventListener('astro:page-load', initScrollRail);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupRail?.();
+    cleanupRail = null;
+  });
+</script>

@@ -1,0 +1,473 @@
+---
+import { HOME_SECTIONS, PROJECTS } from '../config/home';
+import { ORBIT_ITEMS } from '../config/orbit';
+import { SITE } from '../config/site';
+
+const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
+---
+
+<dialog class="cmd-dialog" data-cmd-dialog aria-label="Navegación rápida">
+  <div class="cmd-panel">
+    <div class="cmd-search-row">
+      <svg
+        class="cmd-search-icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m16 16 4 4" />
+        <path d="M11 8.3c.2 1.7 1 2.5 2.7 2.7-1.7.2-2.5 1-2.7 2.7-.2-1.7-1-2.5-2.7-2.7 1.7-.2 2.5-1 2.7-2.7Z" stroke="none" fill="currentColor" />
+      </svg>
+      <input
+        type="text"
+        class="cmd-input"
+        data-cmd-input
+        placeholder="Ir a una sección, tema o acción..."
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <kbd class="kbd">Esc</kbd>
+    </div>
+
+    <div class="cmd-results" data-cmd-results>
+      <div class="cmd-group" data-cmd-group>
+        <p class="cmd-group-label">Secciones</p>
+        <ul class="cmd-list">
+          {HOME_SECTIONS.map((entry) => (
+            <li>
+              <a
+                href={entry.href}
+                class="cmd-item"
+                data-cmd-item
+                data-cmd-keywords={`${entry.label} ${entry.hint} ${entry.keywords}`}
+              >
+                <span class="cmd-item-label">{entry.label}</span>
+                <span class="cmd-item-hint">{entry.hint}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="cmd-group" data-cmd-group>
+        <p class="cmd-group-label">Temas</p>
+        <ul class="cmd-list">
+          {ORBIT_ITEMS.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                class="cmd-item"
+                data-cmd-item
+                data-cmd-keywords={`${item.label} ${item.slug} ${item.description}`}
+              >
+                <span class="cmd-item-main">
+                  <svg
+                    class="cmd-item-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                    set:html={item.svg}
+                  />
+                  <span class="cmd-item-label">{item.label}</span>
+                </span>
+                <span class="cmd-item-hint">{item.href}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="cmd-group" data-cmd-group>
+        <p class="cmd-group-label">Proyectos</p>
+        <ul class="cmd-list">
+          {PROJECTS.map((project) => (
+            <li>
+              <a
+                href={project.href ?? `/proyectos/${project.slug}`}
+                class="cmd-item"
+                data-cmd-item
+                data-cmd-keywords={`${project.title} ${project.year} ${project.tags.join(' ')} proyecto`}
+              >
+                <span class="cmd-item-label">{project.title}</span>
+                <span class="cmd-item-hint">{project.year}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="cmd-group" data-cmd-group>
+        <p class="cmd-group-label">Acciones</p>
+        <ul class="cmd-list">
+          <li>
+            <button
+              type="button"
+              class="cmd-item"
+              data-cmd-item
+              data-cmd-copy={SITE.email}
+              data-cmd-keywords={`copiar correo email mail contacto ${SITE.email}`}
+            >
+              <span class="cmd-item-label">Copiar correo</span>
+              <span class="cmd-item-hint" data-cmd-copy-hint>{SITE.email}</span>
+            </button>
+          </li>
+          {SITE.cvUrl && (
+            <li>
+              <a
+                href={SITE.cvUrl}
+                class="cmd-item"
+                data-cmd-item
+                data-cmd-keywords="cv curriculum resume pdf ver cv"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span class="cmd-item-label">Ver CV</span>
+                <span class="cmd-item-hint">Externo</span>
+              </a>
+            </li>
+          )}
+          {EXTERNAL_SOCIALS.map((social) => (
+            <li>
+              <a
+                href={social.href}
+                class="cmd-item"
+                data-cmd-item
+                data-cmd-keywords={`${social.label} redes social perfil`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span class="cmd-item-label">{social.label}</span>
+                <span class="cmd-item-hint">Externo</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <p class="cmd-empty" data-cmd-empty hidden>Sin resultados</p>
+    </div>
+
+    <div class="cmd-foot" aria-hidden="true">
+      <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> navegar</span>
+      <span><kbd class="kbd">Enter</kbd> abrir</span>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { isTypingTarget } from '../scripts/dom';
+
+  let cleanupCmd: (() => void) | null = null;
+
+  const normalize = (value: string) =>
+    value
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim();
+
+  const initCommandPalette = () => {
+    cleanupCmd?.();
+    cleanupCmd = null;
+
+    const dialog = document.querySelector<HTMLDialogElement>('[data-cmd-dialog]');
+    const input = dialog?.querySelector<HTMLInputElement>('[data-cmd-input]');
+    const emptyEl = dialog?.querySelector<HTMLElement>('[data-cmd-empty]');
+    if (!dialog || !input || !emptyEl) return;
+
+    const groups = Array.from(dialog.querySelectorAll<HTMLElement>('[data-cmd-group]'));
+    const items = Array.from(dialog.querySelectorAll<HTMLElement>('[data-cmd-item]'));
+    const triggers = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cmd-open]'));
+
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    let selectedIndex = 0;
+    let visibleItems: HTMLElement[] = [];
+    let activeItem: HTMLElement | null = null;
+    let copyTimer: number | null = null;
+    let closeTimer: number | null = null;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+
+    const focusInputIfDesktop = () => {
+      if (!isCoarsePointer) input.focus();
+    };
+
+    const syncSelection = (shouldScroll = false) => {
+      if (activeItem) {
+        activeItem.dataset.selected = 'false';
+        activeItem = null;
+      }
+      if (visibleItems.length === 0) return;
+      selectedIndex = ((selectedIndex % visibleItems.length) + visibleItems.length) % visibleItems.length;
+      activeItem = visibleItems[selectedIndex];
+      activeItem.dataset.selected = 'true';
+      if (shouldScroll) {
+        activeItem.scrollIntoView({ block: 'nearest' });
+      }
+    };
+
+    const filterItems = (query: string) => {
+      const needle = normalize(query);
+      visibleItems = [];
+
+      groups.forEach((group) => {
+        const rows = Array.from(group.querySelectorAll<HTMLLIElement>('li'));
+        let groupVisible = 0;
+
+        rows.forEach((row) => {
+          const item = row.querySelector<HTMLElement>('[data-cmd-item]');
+          const hay = normalize(item?.dataset.cmdKeywords ?? '');
+          const match = !needle || hay.includes(needle);
+          row.hidden = !match;
+          if (match && item) {
+            groupVisible++;
+            visibleItems.push(item);
+          }
+        });
+
+        group.hidden = groupVisible === 0;
+      });
+
+      emptyEl.hidden = visibleItems.length > 0;
+      selectedIndex = 0;
+      syncSelection(false);
+    };
+
+    const finishClose = () => {
+      if (closeTimer !== null) {
+        window.clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      delete dialog.dataset.closing;
+      delete document.documentElement.dataset.cmdOpen;
+      if (dialog.open) dialog.close();
+    };
+
+    const openPalette = () => {
+      if (
+        document.documentElement.classList.contains('intro-lock') ||
+        document.documentElement.dataset.lightboxOpen === 'true'
+      ) {
+        return;
+      }
+      if (closeTimer !== null) {
+        window.clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      if (dialog.open && dialog.dataset.closing === 'true') {
+        delete dialog.dataset.closing;
+        document.documentElement.dataset.cmdOpen = 'true';
+        focusInputIfDesktop();
+        return;
+      }
+      if (dialog.open) return;
+
+      input.value = '';
+      filterItems('');
+      document.documentElement.dataset.cmdOpen = 'true';
+      dialog.showModal();
+      focusInputIfDesktop();
+    };
+
+    const closePalette = (immediate = false) => {
+      if (!dialog.open) {
+        delete document.documentElement.dataset.cmdOpen;
+        return;
+      }
+
+      if (immediate || reducedMotion) {
+        finishClose();
+        return;
+      }
+
+      if (dialog.dataset.closing === 'true') return;
+      dialog.dataset.closing = 'true';
+      delete document.documentElement.dataset.cmdOpen;
+      closeTimer = window.setTimeout(finishClose, 220);
+    };
+
+    triggers.forEach((btn) => {
+      btn.addEventListener('click', openPalette, { signal });
+    });
+
+    dialog.addEventListener(
+      'close',
+      () => {
+        if (closeTimer !== null) {
+          window.clearTimeout(closeTimer);
+          closeTimer = null;
+        }
+        delete dialog.dataset.closing;
+        delete document.documentElement.dataset.cmdOpen;
+      },
+      { signal },
+    );
+
+    dialog.addEventListener(
+      'cancel',
+      (event) => {
+        event.preventDefault();
+        closePalette();
+      },
+      { signal },
+    );
+
+    dialog.addEventListener(
+      'click',
+      (event) => {
+        if (event.target === dialog) closePalette();
+      },
+      { signal },
+    );
+
+    input.addEventListener(
+      'input',
+      () => {
+        filterItems(input.value);
+      },
+      { signal },
+    );
+
+    dialog.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          selectedIndex++;
+          syncSelection(true);
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          selectedIndex--;
+          syncSelection(true);
+        } else if (event.key === 'Enter' && visibleItems[selectedIndex]) {
+          if (event.target instanceof Element && event.target.closest('[data-cmd-item]')) {
+            return;
+          }
+          event.preventDefault();
+          visibleItems[selectedIndex].click();
+        }
+      },
+      { signal },
+    );
+
+    items.forEach((item) => {
+      item.addEventListener(
+        'pointerenter',
+        () => {
+          const idx = visibleItems.indexOf(item);
+          if (idx !== -1 && idx !== selectedIndex) {
+            selectedIndex = idx;
+            syncSelection(false);
+          }
+        },
+        { signal },
+      );
+
+      item.addEventListener(
+        'click',
+        async (event) => {
+          const copyValue = item.dataset.cmdCopy;
+          if (copyValue) {
+            const hint = item.querySelector<HTMLElement>('[data-cmd-copy-hint]');
+            try {
+              await navigator.clipboard.writeText(copyValue);
+              if (hint) hint.textContent = 'Copiado';
+            } catch {
+              if (hint) hint.textContent = copyValue;
+            }
+            if (copyTimer !== null) window.clearTimeout(copyTimer);
+            copyTimer = window.setTimeout(() => {
+              if (hint) hint.textContent = copyValue;
+              closePalette();
+              copyTimer = null;
+            }, 650);
+            return;
+          }
+
+          if (item instanceof HTMLAnchorElement) {
+            const url = new URL(item.href, window.location.href);
+            const samePage =
+              url.origin === window.location.origin &&
+              url.pathname === window.location.pathname &&
+              url.search === window.location.search;
+
+            if (samePage && (!url.hash || url.hash === '#inicio')) {
+              event.preventDefault();
+              closePalette(true);
+              if (window.location.hash) {
+                history.replaceState(null, '', url.pathname + url.search);
+              }
+              window.scrollTo({
+                top: 0,
+                behavior: reducedMotion ? 'auto' : 'smooth',
+              });
+              return;
+            }
+
+            if (samePage && url.hash) {
+              event.preventDefault();
+              closePalette(true);
+              history.pushState(null, '', url.hash);
+              document.getElementById(url.hash.slice(1))?.scrollIntoView({
+                behavior: reducedMotion ? 'auto' : 'smooth',
+              });
+              return;
+            }
+
+            closePalette(true);
+            return;
+          }
+
+          closePalette();
+        },
+        { signal },
+      );
+    });
+
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        const openCombo = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k';
+        const slashCombo =
+          event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey && !isTypingTarget(event.target);
+
+        if (openCombo || slashCombo) {
+          if (document.documentElement.dataset.lightboxOpen === 'true') return;
+          event.preventDefault();
+          if (dialog.open && dialog.dataset.closing !== 'true') {
+            closePalette();
+          } else {
+            openPalette();
+          }
+        }
+      },
+      { signal },
+    );
+
+    cleanupCmd = () => {
+      controller.abort();
+      if (copyTimer !== null) {
+        window.clearTimeout(copyTimer);
+        copyTimer = null;
+      }
+      closePalette(true);
+    };
+  };
+
+  document.addEventListener('astro:page-load', initCommandPalette);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupCmd?.();
+    cleanupCmd = null;
+  });
+</script>

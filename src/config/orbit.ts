@@ -45,7 +45,7 @@ export const ORBIT_ITEMS: OrbitItem[] = [
     slug: 'videojuegos',
     href: '/videojuegos',
     label: 'Videojuegos',
-    description: 'Pasatiempo génerico y de gran interés.',
+    description: 'Pasatiempo genérico y de gran interés.',
     svg: '<path d="M7.5 9.5v5M5 12h5"/><circle cx="16" cy="10.2" r="1.15"/><circle cx="18.2" cy="13.2" r="1.15"/><circle cx="13.8" cy="13.2" r="1.15"/>',
   },
   {

@@ -7,13 +7,18 @@ import '../styles/topics.css';
 
 import { ClientRouter } from 'astro:transitions';
 import { SITE } from '../config/site';
+import { ORBIT_ITEMS } from '../config/orbit';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import CommandPalette from '../components/CommandPalette.astro';
+import Lightbox from '../components/Lightbox.astro';
+import TopicNav from '../components/TopicNav.astro';
 
 interface Props {
   title?: string;
   description?: string;
   image?: string;
+  crumb?: string;
   isHome?: boolean;
   noindex?: boolean;
 }
@@ -22,6 +27,7 @@ const {
   title = SITE.title,
   description = SITE.description,
   image = SITE.ogImage,
+  crumb: crumbProp,
   isHome = false,
   noindex = false,
 } = Astro.props;
@@ -33,6 +39,12 @@ const ogImageUrl = image
     ? new URL(image, Astro.site)
     : image
   : undefined;
+const currentSlug = Astro.url.pathname.replace(/^\/+|\/+$/g, '');
+const currentTopic = !isHome && currentSlug
+  ? ORBIT_ITEMS.find((entry) => entry.slug === currentSlug)
+  : undefined;
+const crumb = !isHome ? (crumbProp ?? currentTopic?.label) : undefined;
+const topicSlugsJson = JSON.stringify(ORBIT_ITEMS.map((entry) => entry.slug));
 ---
 
 <!doctype html>
@@ -86,11 +98,13 @@ const ogImageUrl = image
           seenIntro = false;
         }
 
+        const hasHash = Boolean(window.location.hash);
+
         if ('scrollRestoration' in history) {
           history.scrollRestoration = 'manual';
         }
 
-        if (isReload) {
+        if (isReload && !hasHash) {
           const resetScroll = () => window.scrollTo({ top: 0, behavior: 'instant' });
           resetScroll();
           window.addEventListener('DOMContentLoaded', resetScroll, { once: true });
@@ -102,7 +116,7 @@ const ogImageUrl = image
           return;
         }
 
-        if (reducedMotion || (seenIntro && !isReload)) {
+        if (hasHash || reducedMotion || (seenIntro && !isReload)) {
           root.classList.add('intro-done');
           root.classList.remove('intro-lock');
           return;
@@ -120,13 +134,17 @@ const ogImageUrl = image
     <title>{title}</title>
   </head>
   <body>
-    <Header isHome={isHome} />
+    <Header isHome={isHome} crumb={crumb} />
     <main class="site-main" transition:name="site-main">
       <slot />
+      {currentTopic && <TopicNav slug={currentTopic.slug} />}
     </main>
     <div transition:name="site-footer">
       <Footer />
     </div>
+    <CommandPalette />
+    <Lightbox />
+    <script type="application/json" data-topic-slugs set:html={topicSlugsJson}></script>
 
     <script>
       interface TopicTransitionState {
@@ -135,8 +153,14 @@ const ogImageUrl = image
       }
 
       const INTRO_KEY = 'portfolio-intro-seen';
+      const slugsEl = document.querySelector<HTMLScriptElement>('[data-topic-slugs]');
+      const TOPIC_LIST: string[] = slugsEl?.textContent ? JSON.parse(slugsEl.textContent) : [];
+      const TOPIC_SLUGS = new Set<string>(TOPIC_LIST);
+
       let cleanupLayout: (() => void) | null = null;
       let pendingTopic: TopicTransitionState | null = null;
+      let pendingTopicNavDir: 'prev' | 'next' | null = null;
+      let clickedTopicDir: 'prev' | 'next' | null = null;
       let transitionToken = 0;
 
       const hasSeenIntro = () => {
@@ -155,6 +179,16 @@ const ogImageUrl = image
 
       const getSlug = (pathname: string) => pathname.replace(/^\/+|\/+$/g, '');
 
+      const getTopicDirection = (fromSlug: string, toSlug: string): 'prev' | 'next' => {
+        const fromIdx = TOPIC_LIST.indexOf(fromSlug);
+        const toIdx = TOPIC_LIST.indexOf(toSlug);
+        const total = TOPIC_LIST.length;
+        if (fromIdx === -1 || toIdx === -1 || total < 2) return 'next';
+        const forward = (toIdx - fromIdx + total) % total;
+        const backward = (fromIdx - toIdx + total) % total;
+        return forward <= backward ? 'next' : 'prev';
+      };
+
       const isInViewport = (el: Element) => {
         const rect = el.getBoundingClientRect();
         return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
@@ -168,11 +202,24 @@ const ogImageUrl = image
       const clearTopicTransition = (doc: Document = document) => {
         delete doc.documentElement.dataset.topicTransition;
         delete doc.documentElement.dataset.topicSlug;
+        delete doc.documentElement.dataset.topicNav;
         doc.querySelectorAll<HTMLElement | SVGElement>('[data-vt-active]').forEach((el) => {
           el.style.removeProperty('view-transition-name');
           delete el.dataset.vtActive;
         });
       };
+
+      document.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+          return;
+        }
+        const target = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('[data-topic-dir]') : null;
+        if (!target) return;
+        const dir = target.dataset.topicDir;
+        if (dir === 'prev' || dir === 'next') {
+          clickedTopicDir = dir;
+        }
+      });
 
       const initLayout = () => {
         cleanupLayout?.();
@@ -182,6 +229,36 @@ const ogImageUrl = image
         const root = document.documentElement;
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         let unlockTimer: number | null = null;
+
+        const copyTimers = new WeakMap<HTMLElement, number>();
+        document.querySelectorAll<HTMLAnchorElement>('[data-copy-email]').forEach((link) => {
+          link.addEventListener(
+            'click',
+            async (event) => {
+              const email = link.dataset.copyEmail;
+              if (!email || !navigator.clipboard) return;
+              event.preventDefault();
+              try {
+                await navigator.clipboard.writeText(email);
+                link.dataset.copied = 'true';
+                const live = link.querySelector<HTMLElement>('[data-copy-live]');
+                if (live) live.textContent = 'Correo copiado';
+                const prev = copyTimers.get(link);
+                if (prev !== undefined) window.clearTimeout(prev);
+                copyTimers.set(
+                  link,
+                  window.setTimeout(() => {
+                    link.dataset.copied = 'false';
+                    if (live) live.textContent = '';
+                  }, 1600),
+                );
+              } catch {
+                window.location.href = `mailto:${email}`;
+              }
+            },
+            { signal },
+          );
+        });
 
         const unlockScroll = () => {
           root.classList.remove('intro-lock');
@@ -204,6 +281,9 @@ const ogImageUrl = image
         homeTrigger?.addEventListener(
           'click',
           () => {
+            if (window.location.hash) {
+              history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
             window.scrollTo({
               top: 0,
               behavior: reducedMotion ? 'auto' : 'smooth',
@@ -244,13 +324,24 @@ const ogImageUrl = image
         const prepEvent = event as Event & { from: URL; to: URL };
         clearTopicTransition();
         pendingTopic = null;
+        pendingTopicNavDir = null;
+
+        const dirFromClick = clickedTopicDir;
+        clickedTopicDir = null;
 
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
         const fromSlug = getSlug(prepEvent.from.pathname);
         const toSlug = getSlug(prepEvent.to.pathname);
+        const fromIsTopic = TOPIC_SLUGS.has(fromSlug);
+        const toIsTopic = TOPIC_SLUGS.has(toSlug);
 
-        if (!fromSlug && toSlug) {
+        if (fromIsTopic && toIsTopic && fromSlug !== toSlug) {
+          pendingTopicNavDir = dirFromClick ?? getTopicDirection(fromSlug, toSlug);
+          return;
+        }
+
+        if (!fromSlug && toIsTopic) {
           if (document.documentElement.classList.contains('intro-lock')) return;
           const trigger = document.querySelector<HTMLAnchorElement>(`[data-saturn-slug="${toSlug}"]`);
           const svg = trigger?.querySelector<SVGSVGElement>('.saturn-svg');
@@ -262,7 +353,7 @@ const ogImageUrl = image
           return;
         }
 
-        if (fromSlug && !toSlug && hasSeenIntro()) {
+        if (fromIsTopic && !toSlug && !prepEvent.to.hash && hasSeenIntro()) {
           const icon = document.querySelector<SVGSVGElement>(`[data-topic-icon="${fromSlug}"]`);
           if (!icon || !isInViewport(icon)) return;
 
@@ -275,18 +366,21 @@ const ogImageUrl = image
 
       document.addEventListener('astro:before-swap', (event) => {
         const swapEvent = event as Event & {
+          to?: URL;
           newDocument: Document;
           viewTransition?: { finished: Promise<void> };
         };
         const newRoot = swapEvent.newDocument.documentElement;
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const incomingIsHome = newRoot.classList.contains('is-home');
+        const incomingHasHash = Boolean(swapEvent.to?.hash);
 
         newRoot.classList.add('js');
 
         if (!incomingIsHome) {
           newRoot.classList.remove('intro-lock', 'intro-done');
-        } else if (reducedMotion || hasSeenIntro()) {
+        } else if (incomingHasHash || reducedMotion || hasSeenIntro()) {
+          markIntroSeen();
           newRoot.classList.add('intro-done');
           newRoot.classList.remove('intro-lock');
         } else {
@@ -295,10 +389,27 @@ const ogImageUrl = image
           newRoot.classList.add('intro-lock');
         }
 
+        const activeNavDir = pendingTopicNavDir;
+        pendingTopicNavDir = null;
         const activeTopic = pendingTopic;
         pendingTopic = null;
 
-        if (activeTopic && !reducedMotion) {
+        if (activeNavDir && !reducedMotion) {
+          const token = ++transitionToken;
+          document.documentElement.dataset.topicNav = activeNavDir;
+          newRoot.dataset.topicNav = activeNavDir;
+
+          const finish = () => {
+            if (token !== transitionToken) return;
+            clearTopicTransition();
+          };
+
+          if (swapEvent.viewTransition) {
+            swapEvent.viewTransition.finished.finally(finish);
+          } else {
+            window.queueMicrotask(finish);
+          }
+        } else if (activeTopic && !reducedMotion) {
           const token = ++transitionToken;
           let matched = false;
 

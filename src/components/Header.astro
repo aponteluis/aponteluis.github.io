@@ -1,27 +1,149 @@
 ---
 interface Props {
   isHome?: boolean;
+  crumb?: string;
 }
 
-const { isHome = false } = Astro.props;
+const { isHome = false, crumb } = Astro.props;
 ---
 
 <header class="site-header" transition:name="site-header">
   <nav class="container site-nav" aria-label="Principal">
-    {isHome ? (
-      <button type="button" class="brand" data-scroll-top aria-label="Inicio">
-        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9.5" />
-          <polygon points="15.8 8.2 13.5 13.5 8.2 15.8 10.5 10.5 15.8 8.2" />
-        </svg>
-      </button>
-    ) : (
-      <a href="/" class="brand" aria-label="Inicio">
-        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9.5" />
-          <polygon points="15.8 8.2 13.5 13.5 8.2 15.8 10.5 10.5 15.8 8.2" />
-        </svg>
-      </a>
-    )}
+    <div class="site-nav-left">
+      {isHome ? (
+        <button type="button" class="brand" data-scroll-top aria-label="Inicio">
+          <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" />
+            <polygon class="brand-needle" data-compass-needle points="15.8 8.2 13.5 13.5 8.2 15.8 10.5 10.5 15.8 8.2" />
+          </svg>
+        </button>
+      ) : (
+        <a href="/" class="brand" aria-label="Inicio">
+          <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" />
+            <polygon class="brand-needle" data-compass-needle points="15.8 8.2 13.5 13.5 8.2 15.8 10.5 10.5 15.8 8.2" />
+          </svg>
+        </a>
+      )}
+
+      {!isHome && crumb && (
+        <span class="header-crumb" aria-current="page">
+          <span class="header-crumb-sep" aria-hidden="true">|</span>
+          <span>{crumb}</span>
+        </span>
+      )}
+    </div>
+
+    <button
+      type="button"
+      class="cmd-trigger"
+      data-cmd-open
+      aria-label="Abrir navegación rápida"
+      title="Navegación rápida (/)"
+    >
+      <svg
+        class="cmd-trigger-icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m16 16 4 4" />
+        <path d="M11 8.3c.2 1.7 1 2.5 2.7 2.7-1.7.2-2.5 1-2.7 2.7-.2-1.7-1-2.5-2.7-2.7 1.7-.2 2.5-1 2.7-2.7Z" stroke="none" fill="currentColor" />
+      </svg>
+    </button>
   </nav>
 </header>
+
+<script>
+  let savedCompassDeg = 0;
+  let cleanupCompass: (() => void) | null = null;
+
+  const initCompass = () => {
+    cleanupCompass?.();
+    cleanupCompass = null;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const needle = document.querySelector<SVGPolygonElement>('[data-compass-needle]');
+    const svg = needle?.closest('svg');
+    if (!needle || !svg) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    let currentDeg = savedCompassDeg;
+    let targetDeg = savedCompassDeg;
+    let rafId: number | null = null;
+    let cx = 0;
+    let cy = 0;
+
+    const updateCenter = () => {
+      const rect = svg.getBoundingClientRect();
+      cx = rect.left + rect.width * 0.5;
+      cy = rect.top + rect.height * 0.5;
+    };
+
+    needle.style.transform = `rotate(${currentDeg.toFixed(2)}deg)`;
+    updateCenter();
+
+    const step = () => {
+      const diff = ((targetDeg - currentDeg + 540) % 360) - 180;
+      if (Math.abs(diff) < 0.08) {
+        currentDeg = targetDeg;
+        savedCompassDeg = currentDeg;
+        needle.style.transform = `rotate(${currentDeg.toFixed(2)}deg)`;
+        rafId = null;
+        return;
+      }
+
+      currentDeg += diff * 0.14;
+      savedCompassDeg = currentDeg;
+      needle.style.transform = `rotate(${currentDeg.toFixed(2)}deg)`;
+      rafId = requestAnimationFrame(step);
+    };
+
+    window.addEventListener('resize', updateCenter, { passive: true, signal });
+
+    window.addEventListener(
+      'pointermove',
+      (event) => {
+        if (event.pointerType !== 'mouse' || document.documentElement.classList.contains('intro-lock')) return;
+        const dx = event.clientX - cx;
+        const dy = event.clientY - cy;
+        if (Math.hypot(dx, dy) < 6) return;
+
+        targetDeg = (Math.atan2(dy, dx) * 180) / Math.PI + 45;
+        if (rafId === null) {
+          rafId = requestAnimationFrame(step);
+        }
+      },
+      { passive: true, signal },
+    );
+
+    cleanupCompass = () => {
+      controller.abort();
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+  };
+
+  const restoreCompassNeedle = () => {
+    const needle = document.querySelector<SVGPolygonElement>('[data-compass-needle]');
+    if (!needle) return;
+    needle.style.transform = `rotate(${savedCompassDeg.toFixed(2)}deg)`;
+  };
+
+  document.addEventListener('astro:after-swap', restoreCompassNeedle);
+  document.addEventListener('astro:page-load', initCompass);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupCompass?.();
+    cleanupCompass = null;
+  });
+</script>

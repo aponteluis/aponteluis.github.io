@@ -8,12 +8,13 @@ interface Props {
 const { items } = Astro.props;
 ---
 
-<ol class="timeline">
+<ol class="timeline" data-timeline>
   {items.map(({ period, role, org, desc, current }, index) => {
     const delayClass = `reveal-delay-${Math.min(index + 1, 4)}`;
     return (
       <li
         class:list={['timeline-item', 'reveal', delayClass]}
+        data-timeline-item
         data-current={current ? 'true' : undefined}
       >
         <span class="timeline-node" aria-hidden="true"></span>
@@ -29,3 +30,108 @@ const { items } = Astro.props;
     );
   })}
 </ol>
+
+<script>
+  let cleanupTimeline: (() => void) | null = null;
+
+  const initTimeline = () => {
+    cleanupTimeline?.();
+    cleanupTimeline = null;
+
+    const timeline = document.querySelector<HTMLOListElement>('[data-timeline]');
+    if (!timeline) return;
+
+    const items = Array.from(timeline.querySelectorAll<HTMLLIElement>('[data-timeline-item]'));
+    if (items.length === 0) return;
+
+    const firstNode = items[0].querySelector<HTMLElement>('.timeline-node');
+    const lastNode = items[items.length - 1].querySelector<HTMLElement>('.timeline-node');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let rafId: number | null = null;
+    let lineTop = 0;
+    let lineHeight = 0;
+
+    const measureLine = () => {
+      if (!firstNode || !lastNode) {
+        lineTop = 0;
+        lineHeight = Math.max(0, timeline.offsetHeight);
+      } else {
+        lineTop = items[0].offsetTop + firstNode.offsetTop + firstNode.offsetHeight * 0.5;
+        const lineEnd =
+          items[items.length - 1].offsetTop + lastNode.offsetTop + lastNode.offsetHeight * 0.5;
+        lineHeight = Math.max(0, lineEnd - lineTop);
+      }
+      timeline.style.setProperty('--timeline-line-top', `${lineTop.toFixed(1)}px`);
+      timeline.style.setProperty('--timeline-line-height', `${lineHeight.toFixed(1)}px`);
+    };
+
+    if (reducedMotion) {
+      measureLine();
+      timeline.style.setProperty('--timeline-progress', '1');
+      items.forEach((item) => {
+        item.dataset.reached = 'true';
+      });
+      window.addEventListener('resize', measureLine, { passive: true, signal });
+      cleanupTimeline = () => {
+        controller.abort();
+      };
+      return;
+    }
+
+    const updateProgress = () => {
+      const timelineRect = timeline.getBoundingClientRect();
+      if (timelineRect.height <= 0) return;
+
+      const triggerY = window.innerHeight * 0.64;
+      const lineStartY = timelineRect.top + lineTop;
+      const progress =
+        lineHeight > 0 ? Math.min(1, Math.max(0, (triggerY - lineStartY) / lineHeight)) : 1;
+      timeline.style.setProperty('--timeline-progress', progress.toFixed(4));
+
+      for (const item of items) {
+        const node = item.querySelector<HTMLElement>('.timeline-node');
+        const nodeCenterY = node
+          ? node.getBoundingClientRect().top + node.offsetHeight * 0.5
+          : item.getBoundingClientRect().top + 10;
+        item.dataset.reached = nodeCenterY <= triggerY ? 'true' : 'false';
+      }
+    };
+
+    const update = () => {
+      rafId = null;
+      updateProgress();
+    };
+
+    const onResize = () => {
+      measureLine();
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(update);
+    };
+
+    const schedule = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(update);
+    };
+
+    measureLine();
+    updateProgress();
+    window.addEventListener('scroll', schedule, { passive: true, signal });
+    window.addEventListener('resize', onResize, { passive: true, signal });
+
+    cleanupTimeline = () => {
+      controller.abort();
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+  };
+
+  document.addEventListener('astro:page-load', initTimeline);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupTimeline?.();
+    cleanupTimeline = null;
+  });
+</script>

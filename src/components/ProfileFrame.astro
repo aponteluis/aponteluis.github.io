@@ -1,8 +1,9 @@
 ---
 import MediaFrame from './MediaFrame.astro';
+import type { MediaSource } from '../scripts/media';
 
 interface Props {
-  src?: string;
+  src?: MediaSource;
   alt: string;
 }
 

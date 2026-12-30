@@ -6,8 +6,15 @@ import MediaFrame from '../components/MediaFrame.astro';
 import CornerArrow from '../components/CornerArrow.astro';
 import { SITE } from '../config/site';
 import { CREATIVIDAD, getOrbitItem } from '../config/topics';
+import { getMediaSrc } from '../scripts/media';
 
 const item = getOrbitItem('creatividad');
+const experiments = await Promise.all(
+  CREATIVIDAD.experiments.map(async (exp) => ({
+    ...exp,
+    lightboxSrc: !exp.href ? await getMediaSrc(exp.src) : undefined,
+  })),
+);
 ---
 
 <MainLayout title={`${item.label} — ${SITE.title}`} description={item.description}>
@@ -17,16 +24,26 @@ const item = getOrbitItem('creatividad');
     <div class="container">
       <SectionHeader title="Lorem ipsum" description="Sed do eiusmod tempor incididunt." />
       <div class="experiment-grid">
-        {CREATIVIDAD.experiments.map((exp, index) => {
+        {experiments.map((exp, index) => {
           const delayClass = `reveal-delay-${Math.min(index + 1, 4)}`;
           const isExternal = exp.href?.startsWith('http');
+          const mediaUrl = exp.lightboxSrc;
           const inner = (
             <>
               <div class="experiment-head">
                 <span class="topic-index">{exp.index}</span>
                 <span class="topic-meta">{exp.format}</span>
               </div>
-              <div class="topic-frame experiment-frame">
+              <div
+                class="topic-frame experiment-frame"
+                data-lightbox-src={mediaUrl}
+                data-lightbox-title={mediaUrl ? exp.title : undefined}
+                data-lightbox-meta={mediaUrl ? exp.format : undefined}
+                data-lightbox-alt={mediaUrl ? exp.alt ?? exp.title : undefined}
+                role={mediaUrl ? 'button' : undefined}
+                tabindex={mediaUrl ? '0' : undefined}
+                aria-label={mediaUrl ? `Ver ${exp.title}` : undefined}
+              >
                 <MediaFrame src={exp.src} alt={exp.alt ?? exp.title} />
               </div>
               <div class="design-study-head">

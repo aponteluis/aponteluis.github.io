@@ -5,8 +5,15 @@ import SectionHeader from '../components/SectionHeader.astro';
 import MediaFrame from '../components/MediaFrame.astro';
 import { SITE } from '../config/site';
 import { FOTOGRAFIA, getOrbitItem } from '../config/topics';
+import { getMediaSrc } from '../scripts/media';
 
 const item = getOrbitItem('fotografia');
+const frames = await Promise.all(
+  FOTOGRAFIA.frames.map(async (frame) => ({
+    ...frame,
+    lightboxSrc: await getMediaSrc(frame.src),
+  })),
+);
 ---
 
 <MainLayout title={`${item.label} — ${SITE.title}`} description={item.description}>
@@ -16,7 +23,9 @@ const item = getOrbitItem('fotografia');
     <div class="container">
       <SectionHeader title="Lorem ipsum" description="Sed do eiusmod tempor incididunt." />
       <div class="gallery-grid">
-        {FOTOGRAFIA.frames.map((frame, index) => (
+        {frames.map((frame, index) => {
+          const mediaUrl = frame.lightboxSrc;
+          return (
           <figure
             class:list={[
               'gallery-item',
@@ -25,7 +34,16 @@ const item = getOrbitItem('fotografia');
               `reveal-delay-${Math.min(index + 1, 4)}`,
             ]}
           >
-            <div class="topic-frame">
+            <div
+              class="topic-frame"
+              data-lightbox-src={mediaUrl}
+              data-lightbox-title={mediaUrl ? frame.title : undefined}
+              data-lightbox-meta={mediaUrl ? frame.meta : undefined}
+              data-lightbox-alt={mediaUrl ? frame.alt : undefined}
+              role={mediaUrl ? 'button' : undefined}
+              tabindex={mediaUrl ? '0' : undefined}
+              aria-label={mediaUrl ? `Ver ${frame.title}` : undefined}
+            >
               <MediaFrame src={frame.src} alt={frame.alt} />
             </div>
             <figcaption class="gallery-caption">
@@ -33,7 +51,8 @@ const item = getOrbitItem('fotografia');
               <span class="topic-meta">{frame.meta}</span>
             </figcaption>
           </figure>
-        ))}
+          );
+        })}
       </div>
     </div>
   </section>

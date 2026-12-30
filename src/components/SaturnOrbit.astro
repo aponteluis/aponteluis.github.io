@@ -426,8 +426,6 @@ const itemsJson = JSON.stringify(
       layoutNodes();
     };
 
-    // TODO APO: Revisar si es necesario el fallback de resize o basta con ResizeObserver.
-
     let resizeObserver: ResizeObserver | null = null;
     if ('ResizeObserver' in window) {
       resizeObserver = new ResizeObserver(handleResize);

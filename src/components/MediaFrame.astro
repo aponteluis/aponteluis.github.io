@@ -1,6 +1,9 @@
 ---
+import { Image } from 'astro:assets';
+import type { MediaSource } from '../scripts/media';
+
 interface Props {
-  src?: string;
+  src?: MediaSource;
   alt: string;
   class?: string;
 }
@@ -9,7 +12,11 @@ const { src, alt, class: className } = Astro.props;
 ---
 
 {src ? (
-  <img src={src} alt={alt} class:list={['media-img', className]} loading="lazy" decoding="async" />
+  typeof src === 'string' ? (
+    <img src={src} alt={alt} class:list={['media-img', className]} loading="lazy" decoding="async" />
+  ) : (
+    <Image src={src} alt={alt} class:list={['media-img', className]} loading="lazy" decoding="async" />
+  )
 ) : (
   <div class="media-placeholder" aria-hidden="true">
     <svg

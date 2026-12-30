@@ -1,3 +1,5 @@
+import earthImg from '../assets/earth.jpg';
+import type { MediaSource } from '../scripts/media';
 import { ORBIT_ITEMS, type OrbitItem } from './orbit';
 
 export function getOrbitItem(slug: string): OrbitItem {
@@ -36,7 +38,7 @@ export interface DesignStudy {
   title: string;
   meta: string;
   note: string;
-  src?: string;
+  src?: MediaSource;
   alt: string;
   featured?: boolean;
 }
@@ -74,7 +76,7 @@ export interface ArquitecturaData {
 export interface PhotoFrame {
   title: string;
   meta: string;
-  src?: string;
+  src?: MediaSource;
   alt: string;
   featured?: boolean;
 }
@@ -139,7 +141,7 @@ export interface ExperimentItem {
   title: string;
   format: string;
   note: string;
-  src?: string;
+  src?: MediaSource;
   alt?: string;
   href?: string;
 }
@@ -164,6 +166,7 @@ export interface TrackItem {
   meta: string;
   duration: string;
   href?: string;
+  previewSrc?: string;
 }
 
 export interface ComposicionData {
@@ -288,16 +291,19 @@ export const FOTOGRAFIA: FotografiaData = {
       meta: '35mm · f/2.8 · 1/250',
       alt: 'Lorem ipsum',
       featured: true,
+      src: earthImg,
     },
     {
       title: 'Dolor sit amet',
       meta: '50mm · f/2.0 · 1/500',
       alt: 'Dolor sit amet',
+      src: earthImg,
     },
     {
       title: 'Consectetur elit',
       meta: '28mm · f/4.0 · 1/125',
       alt: 'Consectetur elit',
+      src: earthImg,
     },
   ],
 };

@@ -8,6 +8,7 @@ import { COMPOSICION, getOrbitItem } from '../config/topics';
 
 const item = getOrbitItem('composicion');
 const { banner } = COMPOSICION;
+const hasPreviews = COMPOSICION.tracks.some((track) => Boolean(track.previewSrc));
 ---
 
 <MainLayout title={`${item.label} — ${SITE.title}`} description={item.description}>
@@ -50,37 +51,57 @@ const { banner } = COMPOSICION;
   <section class="section">
     <div class="container">
       <SectionHeader title="Lorem ipsum" description="Ut enim ad minim veniam quis nostrud." />
-      <ol class="track-list">
+      <ol class="track-list" data-track-list={hasPreviews ? '' : undefined}>
         {COMPOSICION.tracks.map((track, index) => {
           const delayClass = `reveal-delay-${Math.min(index + 1, 4)}`;
           const isExternal = track.href?.startsWith('http');
-          const inner = (
-            <>
-              <span class="topic-index">{track.index}</span>
-              <div class="track-main">
-                <h3 class="track-title">
-                  <span>{track.title}</span>
-                  {track.href && <CornerArrow class="project-arrow" />}
-                </h3>
-                <span class="topic-meta">{track.meta}</span>
-              </div>
-              <span class="track-duration">{track.duration}</span>
-            </>
-          );
+          const hasPreview = Boolean(track.previewSrc);
           return (
-            <li class:list={['track-item', 'reveal', delayClass]}>
-              {track.href ? (
-                <a
-                  href={track.href}
-                  class="track-row track-row--link"
-                  target={isExternal ? '_blank' : undefined}
-                  rel={isExternal ? 'noopener noreferrer' : undefined}
-                >
-                  {inner}
-                </a>
-              ) : (
-                <div class="track-row">{inner}</div>
-              )}
+            <li class:list={['track-item', hasPreview && 'track-item--preview', 'reveal', delayClass]}>
+              <div class:list={['track-row', hasPreview && 'track-row--preview']}>
+                <span class="topic-index">{track.index}</span>
+                {track.href ? (
+                  <a
+                    href={track.href}
+                    class="track-main track-main--link"
+                    target={isExternal ? '_blank' : undefined}
+                    rel={isExternal ? 'noopener noreferrer' : undefined}
+                  >
+                    <h3 class="track-title">
+                      <span>{track.title}</span>
+                      <CornerArrow class="project-arrow" />
+                    </h3>
+                    <span class="topic-meta">{track.meta}</span>
+                  </a>
+                ) : (
+                  <div class="track-main">
+                    <h3 class="track-title">{track.title}</h3>
+                    <span class="topic-meta">{track.meta}</span>
+                  </div>
+                )}
+                <div class="track-aside">
+                  {hasPreview && (
+                    <button
+                      type="button"
+                      class="track-play"
+                      data-track-play={track.previewSrc}
+                      data-playing="false"
+                      aria-label={`Reproducir ${track.title}`}
+                      aria-pressed="false"
+                    >
+                      <svg class="track-icon track-icon--play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <polygon points="7 5 19 12 7 19 7 5" />
+                      </svg>
+                      <svg class="track-icon track-icon--pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <rect x="6.5" y="5" width="4" height="14" />
+                        <rect x="13.5" y="5" width="4" height="14" />
+                      </svg>
+                    </button>
+                  )}
+                  <span class="track-duration">{track.duration}</span>
+                </div>
+              </div>
+              {hasPreview && <span class="track-progress" data-track-progress aria-hidden="true"></span>}
             </li>
           );
         })}
@@ -99,3 +120,111 @@ const { banner } = COMPOSICION;
     </div>
   </section>
 </MainLayout>
+
+<script>
+  let cleanupTracks: (() => void) | null = null;
+
+  const initTrackPlayer = () => {
+    cleanupTracks?.();
+    cleanupTracks = null;
+
+    const list = document.querySelector<HTMLElement>('[data-track-list]');
+    if (!list) return;
+
+    const buttons = Array.from(list.querySelectorAll<HTMLButtonElement>('[data-track-play]'));
+    if (buttons.length === 0) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    const audio = new Audio();
+    audio.preload = 'none';
+
+    let activeBtn: HTMLButtonElement | null = null;
+    let activeItem: HTMLElement | null = null;
+
+    const resetBtn = (btn: HTMLButtonElement | null, item: HTMLElement | null) => {
+      if (btn) {
+        btn.dataset.playing = 'false';
+        btn.setAttribute('aria-pressed', 'false');
+        const label = btn.getAttribute('aria-label') ?? '';
+        if (label.startsWith('Pausar ')) {
+          btn.setAttribute('aria-label', label.replace(/^Pausar /, 'Reproducir '));
+        }
+      }
+      item?.style.setProperty('--track-progress', '0');
+    };
+
+    const stopActive = () => {
+      audio.pause();
+      resetBtn(activeBtn, activeItem);
+      activeBtn = null;
+      activeItem = null;
+    };
+
+    audio.addEventListener(
+      'timeupdate',
+      () => {
+        if (!activeItem || !audio.duration || Number.isNaN(audio.duration)) return;
+        const pct = Math.min(1, Math.max(0, audio.currentTime / audio.duration));
+        activeItem.style.setProperty('--track-progress', pct.toFixed(4));
+      },
+      { signal },
+    );
+
+    audio.addEventListener('ended', stopActive, { signal });
+    audio.addEventListener('error', stopActive, { signal });
+
+    buttons.forEach((btn) => {
+      btn.addEventListener(
+        'click',
+        async () => {
+          const src = btn.dataset.trackPlay;
+          if (!src) return;
+          const item = btn.closest<HTMLElement>('.track-item');
+
+          if (activeBtn === btn) {
+            stopActive();
+            return;
+          }
+
+          stopActive();
+          activeBtn = btn;
+          activeItem = item;
+          btn.dataset.playing = 'true';
+          btn.setAttribute('aria-pressed', 'true');
+          const label = btn.getAttribute('aria-label') ?? '';
+          if (label.startsWith('Reproducir ')) {
+            btn.setAttribute('aria-label', label.replace(/^Reproducir /, 'Pausar '));
+          }
+
+          if (audio.src !== new URL(src, window.location.href).href) {
+            audio.src = src;
+          } else {
+            audio.currentTime = 0;
+          }
+
+          try {
+            await audio.play();
+          } catch {
+            stopActive();
+          }
+        },
+        { signal },
+      );
+    });
+
+    cleanupTracks = () => {
+      controller.abort();
+      stopActive();
+      audio.removeAttribute('src');
+      audio.load();
+    };
+  };
+
+  document.addEventListener('astro:page-load', initTrackPlayer);
+  document.addEventListener('astro:before-swap', () => {
+    cleanupTracks?.();
+    cleanupTracks = null;
+  });
+</script>

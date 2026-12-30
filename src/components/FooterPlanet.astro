@@ -1,5 +1,18 @@
-<div class="footer-planet" data-footer-planet aria-hidden="true">
-  <canvas class="footer-planet-canvas" data-footer-planet-canvas></canvas>
+<div
+  class="footer-planet"
+  data-footer-planet
+  transition:persist="footer-planet"
+>
+  <canvas class="footer-planet-canvas" data-footer-planet-canvas aria-hidden="true"></canvas>
+  <div
+    class="footer-planet-bubble"
+    data-footer-planet-bubble
+    data-visible="false"
+    role="status"
+    aria-live="polite"
+  >
+    <span class="footer-planet-bubble-inner">Mexicali, B.C.</span>
+  </div>
 </div>
 
 <script>
@@ -7,6 +20,8 @@
 
   const DEG = Math.PI / 180;
   const MAX_SEG_DEG = 5;
+  const MARKER_COORDS: LonLat = [-115.45, 32.62];
+  const MARKER_HIT_RADIUS = 16;
 
   const NORTH_AMERICA: readonly LonLat[] = [
     [-165, 62], [-162, 66], [-156, 71], [-140, 70], [-125, 70], [-110, 68],
@@ -205,6 +220,7 @@
     buildRing(EAST_ASIA_FILL),
   ];
   const COAST_RINGS = [...SHARED_RINGS, buildRing(EURASIA_COAST)];
+  const MARKER_VEC = toVec(MARKER_COORDS[0], MARKER_COORDS[1]);
 
   const BASE_VEL = -0.000055;
   let savedLon = -102 * DEG;
@@ -217,6 +233,11 @@
     Math.min(max, Math.max(min, value));
 
   const initFooterPlanet = () => {
+    if (activeRoot && !activeRoot.isConnected) {
+      cleanupPlanet?.();
+      cleanupPlanet = null;
+    }
+
     const root = document.querySelector<HTMLElement>('[data-footer-planet]');
     if (!root || root === activeRoot) return;
 
@@ -224,12 +245,22 @@
     activeRoot = root;
 
     const canvas = root.querySelector<HTMLCanvasElement>('[data-footer-planet-canvas]');
+    const bubbleEl = root.querySelector<HTMLElement>('[data-footer-planet-bubble]');
+    const bubbleTextEl = bubbleEl?.querySelector<HTMLElement>('.footer-planet-bubble-inner') ?? null;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
+
+    const timeFormatter = new Intl.DateTimeFormat('es-MX', {
+      timeZone: 'America/Tijuana',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
 
     const controller = new AbortController();
     const { signal } = controller;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    
 
     let width = 0;
     let height = 0;
@@ -242,10 +273,74 @@
     let isDragging = false;
     let lastPointerX = 0;
     let lastPointerY = 0;
+    let downX = 0;
+    let downY = 0;
+    let moved = false;
+
+    let markerPos: { x: number; y: number } | null = null;
+    let bubbleOpen = false;
+    let bubbleHalfW = 55;
+    let timeTimer: number | null = null;
+
+    const updateBubbleSize = () => {
+      if (!bubbleEl) return;
+      const w = bubbleEl.offsetWidth;
+      if (w > 0) bubbleHalfW = w / 2;
+    };
+
+    const updateBubbleTime = () => {
+      if (!bubbleTextEl) return;
+      bubbleTextEl.textContent = `Mexicali, B.C. · ${timeFormatter.format(new Date())}`;
+      updateBubbleSize();
+    };
+
+    const stopBubbleClock = () => {
+      if (timeTimer !== null) {
+        window.clearInterval(timeTimer);
+        timeTimer = null;
+      }
+    };
+
+    const syncBubbleClock = () => {
+      if (bubbleOpen && inView && !document.hidden) {
+        updateBubbleTime();
+        if (timeTimer === null) {
+          timeTimer = window.setInterval(updateBubbleTime, 30000);
+        }
+      } else {
+        stopBubbleClock();
+      }
+    };
+
+    const setBubbleOpen = (next: boolean) => {
+      bubbleOpen = next;
+      syncBubbleClock();
+    };
 
     let inView = true;
     let rafId: number | null = null;
     let lastTime = performance.now();
+
+    const isOverMarker = (clientX: number, clientY: number) => {
+      if (!markerPos) return false;
+      const rect = root.getBoundingClientRect();
+      return Math.hypot(clientX - rect.left - markerPos.x, clientY - rect.top - markerPos.y) <= MARKER_HIT_RADIUS;
+    };
+
+    const syncBubble = () => {
+      if (!bubbleEl) return;
+      if (!bubbleOpen || !markerPos) {
+        bubbleEl.dataset.visible = 'false';
+        return;
+      }
+
+      const by = Math.max(36, markerPos.y - 14);
+      const pad = 12;
+      const bx = clamp(markerPos.x, bubbleHalfW + pad, Math.max(bubbleHalfW + pad, width - bubbleHalfW - pad));
+
+      bubbleEl.style.transform = `translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      bubbleEl.dataset.visible = 'true';
+    };
 
     const draw = () => {
       if (width === 0 || height === 0) return;
@@ -400,6 +495,37 @@
         }
       }
       ctx.stroke();
+
+      markerPos = null;
+      const mx1 = MARKER_VEC[0] * cosL - MARKER_VEC[2] * sinL;
+      const mz1 = MARKER_VEC[2] * cosL + MARKER_VEC[0] * sinL;
+      const my2 = MARKER_VEC[1] * cosP - mz1 * sinP;
+      const mz2 = MARKER_VEC[1] * sinP + mz1 * cosP;
+
+      if (mz2 > 0.08) {
+        const msx = cx + mx1 * radius;
+        const msy = cy - my2 * radius;
+        if (msy <= height + 6 && msy >= -6 && msx >= -6 && msx <= width + 6) {
+          markerPos = { x: msx, y: msy };
+
+          const pulse = reducedMotion ? 0 : (Math.sin(performance.now() * 0.0032) + 1) * 0.5;
+          ctx.beginPath();
+          ctx.arc(msx, msy, 5 + pulse * 3, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(237, 237, 237, ${(0.42 - pulse * 0.26).toFixed(3)})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(msx, msy, 2.3, 0, Math.PI * 2);
+          ctx.fillStyle = '#ededed';
+          ctx.fill();
+        }
+      }
+
+      if (!markerPos && bubbleOpen) {
+        setBubbleOpen(false);
+      }
+
       ctx.restore();
 
       ctx.beginPath();
@@ -407,6 +533,8 @@
       ctx.strokeStyle = 'rgba(237, 237, 237, 0.18)';
       ctx.lineWidth = 1;
       ctx.stroke();
+
+      syncBubble();
     };
 
     const resize = () => {
@@ -416,6 +544,7 @@
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.round(width * dpr));
       canvas.height = Math.max(1, Math.round(height * dpr));
+      updateBubbleSize();
       draw();
     };
 
@@ -451,59 +580,120 @@
       });
     };
 
-    if (!reducedMotion) {
-      root.addEventListener(
-        'pointerdown',
-        (event) => {
-          if (event.button !== 0) return;
-          isDragging = true;
-          root.dataset.dragging = 'true';
-          lastPointerX = event.clientX;
-          lastPointerY = event.clientY;
-          root.setPointerCapture(event.pointerId);
-        },
-        { signal },
-      );
+    root.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (event.button !== 0) return;
+        downX = event.clientX;
+        downY = event.clientY;
+        moved = false;
 
-      root.addEventListener(
-        'pointermove',
-        (event) => {
-          if (!isDragging) return;
+        if (reducedMotion) return;
+        isDragging = true;
+        root.dataset.dragging = 'true';
+        root.dataset.overMarker = 'false';
+        lastPointerX = event.clientX;
+        lastPointerY = event.clientY;
+        root.setPointerCapture(event.pointerId);
+      },
+      { signal },
+    );
+
+    root.addEventListener(
+      'pointermove',
+      (event) => {
+        if (isDragging) {
           const dx = event.clientX - lastPointerX;
           const dy = event.clientY - lastPointerY;
           lastPointerX = event.clientX;
           lastPointerY = event.clientY;
 
+          if (!moved && Math.hypot(event.clientX - downX, event.clientY - downY) > 4) {
+            moved = true;
+          }
+
           lon -= dx * 0.0036;
           velLon = clamp(-dx * 0.00024, -0.006, 0.006);
           lat = clamp(lat + dy * 0.0028, -75 * DEG, 45 * DEG);
-        },
-        { signal },
-      );
+          return;
+        }
 
-      const endDrag = () => {
-        if (!isDragging) return;
+        root.dataset.overMarker = isOverMarker(event.clientX, event.clientY) ? 'true' : 'false';
+      },
+      { signal },
+    );
+
+    root.addEventListener(
+      'pointerup',
+      (event) => {
+        const wasDragging = isDragging;
         isDragging = false;
         root.dataset.dragging = 'false';
-      };
+        if (wasDragging && root.hasPointerCapture(event.pointerId)) {
+          root.releasePointerCapture(event.pointerId);
+        }
 
-      root.addEventListener('pointerup', endDrag, { signal });
-      root.addEventListener('pointercancel', endDrag, { signal });
-    }
+        if (!moved) {
+          if (isOverMarker(event.clientX, event.clientY)) {
+            setBubbleOpen(!bubbleOpen);
+            syncBubble();
+          } else if (bubbleOpen) {
+            setBubbleOpen(false);
+            syncBubble();
+          }
+        }
+      },
+      { signal },
+    );
 
-    let resizeObserver: ResizeObserver | null = null;
-    if ('ResizeObserver' in window) {
-      resizeObserver = new ResizeObserver(resize);
-      resizeObserver.observe(root);
-    } else {
-      window.addEventListener('resize', resize, { passive: true, signal });
-    }
+    root.addEventListener(
+      'pointercancel',
+      () => {
+        isDragging = false;
+        root.dataset.dragging = 'false';
+      },
+      { signal },
+    );
+
+    root.addEventListener(
+      'pointerleave',
+      () => {
+        if (!isDragging) root.dataset.overMarker = 'false';
+      },
+      { signal },
+    );
+
+    document.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (bubbleOpen && !root.contains(event.target as Node)) {
+          setBubbleOpen(false);
+          syncBubble();
+        }
+      },
+      { signal },
+    );
+
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key === 'Escape' && bubbleOpen) {
+          setBubbleOpen(false);
+          syncBubble();
+        }
+      },
+      { signal },
+    );
+
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(root);
 
     let viewObserver: IntersectionObserver | null = null;
     if ('IntersectionObserver' in window && !reducedMotion) {
       viewObserver = new IntersectionObserver(
         (entries) => {
           inView = Boolean(entries[0]?.isIntersecting);
+          syncBubbleClock();
           if (inView) {
             startLoop();
           } else {
@@ -518,10 +708,24 @@
     document.addEventListener(
       'visibilitychange',
       () => {
+        syncBubbleClock();
         if (document.hidden) {
           stopLoop();
         } else {
           startLoop();
+        }
+      },
+      { signal },
+    );
+
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        if (bubbleOpen) {
+          setBubbleOpen(false);
+          syncBubble();
+        } else {
+          stopBubbleClock();
         }
       },
       { signal },
@@ -534,8 +738,9 @@
       savedLon = lon;
       savedLat = lat;
       activeRoot = null;
+      stopBubbleClock();
       controller.abort();
-      resizeObserver?.disconnect();
+      resizeObserver.disconnect();
       viewObserver?.disconnect();
       stopLoop();
     };
@@ -543,8 +748,4 @@
 
   document.addEventListener('astro:after-swap', initFooterPlanet);
   document.addEventListener('astro:page-load', initFooterPlanet);
-  document.addEventListener('astro:before-swap', () => {
-    cleanupPlanet?.();
-    cleanupPlanet = null;
-  });
 </script>
