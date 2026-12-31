@@ -6,6 +6,22 @@ export interface SocialItem {
   href: string;
 }
 
+export interface AvailabilityConfig {
+  active: boolean;
+  label: string;
+  location?: string;
+  coords?: readonly [number, number];
+  timeZone?: string;
+}
+
+export const AVAILABILITY: AvailabilityConfig = {
+  active: true,
+  label: 'Disponible',
+  location: 'Mexicali, B.C.',
+  coords: [-115.45, 32.62],
+  timeZone: 'America/Tijuana',
+};
+
 export const SITE = {
   title: 'apo',
   brand: 'Aponte Luis',

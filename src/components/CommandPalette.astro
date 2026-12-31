@@ -1,5 +1,6 @@
 ---
 import { HOME_SECTIONS, PROJECTS } from '../config/home';
+import { EXPERIENCE, EXPERIENCE_CATEGORY_LABELS } from '../config/experience';
 import { ORBIT_ITEMS } from '../config/orbit';
 import { SITE } from '../config/site';
 
@@ -83,6 +84,40 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
               </a>
             </li>
           ))}
+        </ul>
+      </div>
+
+      <div class="cmd-group" data-cmd-group>
+        <p class="cmd-group-label">Experiencia</p>
+        <ul class="cmd-list">
+          {EXPERIENCE.map((stage) => {
+            const milestoneKeywords = (stage.milestones ?? [])
+              .map((milestone) =>
+                [
+                  milestone.title,
+                  EXPERIENCE_CATEGORY_LABELS[milestone.category],
+                  milestone.org,
+                  ...(milestone.tags ?? []),
+                ]
+                  .filter(Boolean)
+                  .join(' '),
+              )
+              .join(' ');
+            const keywords = `${stage.role} ${stage.org} ${stage.category} ${EXPERIENCE_CATEGORY_LABELS[stage.category]} ${stage.period} ${milestoneKeywords} experiencia`;
+            return (
+              <li>
+                <a
+                  href={`/#exp-${stage.id}`}
+                  class="cmd-item"
+                  data-cmd-item
+                  data-cmd-keywords={keywords}
+                >
+                  <span class="cmd-item-label">{stage.role}</span>
+                  <span class="cmd-item-hint">{stage.org}</span>
+                </a>
+              </li>
+            );
+          })}
         </ul>
       </div>
 
@@ -418,8 +453,10 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
             if (samePage && url.hash) {
               event.preventDefault();
               closePalette(true);
+              const targetId = url.hash.slice(1);
               history.pushState(null, '', url.hash);
-              document.getElementById(url.hash.slice(1))?.scrollIntoView({
+              window.dispatchEvent(new CustomEvent('experience:reveal', { detail: { id: targetId } }));
+              document.getElementById(targetId)?.scrollIntoView({
                 behavior: reducedMotion ? 'auto' : 'smooth',
               });
               return;

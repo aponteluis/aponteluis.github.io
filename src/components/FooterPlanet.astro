@@ -1,3 +1,9 @@
+---
+import { AVAILABILITY } from '../config/site';
+
+const locationLabel = AVAILABILITY.location ?? '';
+---
+
 <div
   class="footer-planet"
   data-footer-planet
@@ -11,16 +17,19 @@
     role="status"
     aria-live="polite"
   >
-    <span class="footer-planet-bubble-inner">Mexicali, B.C.</span>
+    <span class="footer-planet-bubble-inner">{locationLabel}</span>
   </div>
 </div>
 
 <script>
+  import { AVAILABILITY } from '../config/site';
+
   type LonLat = readonly [number, number];
 
   const DEG = Math.PI / 180;
   const MAX_SEG_DEG = 5;
-  const MARKER_COORDS: LonLat = [-115.45, 32.62];
+  const MARKER_COORDS: LonLat = AVAILABILITY.coords ?? [-115.45, 32.62];
+  const MARKER_TIME_ZONE = AVAILABILITY.timeZone ?? 'America/Tijuana';
   const MARKER_HIT_RADIUS = 16;
 
   const NORTH_AMERICA: readonly LonLat[] = [
@@ -251,7 +260,7 @@
     if (!canvas || !ctx) return;
 
     const timeFormatter = new Intl.DateTimeFormat('es-MX', {
-      timeZone: 'America/Tijuana',
+      timeZone: MARKER_TIME_ZONE,
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
@@ -290,7 +299,9 @@
 
     const updateBubbleTime = () => {
       if (!bubbleTextEl) return;
-      bubbleTextEl.textContent = `Mexicali, B.C. · ${timeFormatter.format(new Date())}`;
+      const locationText = AVAILABILITY.location;
+      const timeText = timeFormatter.format(new Date());
+      bubbleTextEl.textContent = locationText ? `${locationText} · ${timeText}` : timeText;
       updateBubbleSize();
     };
 

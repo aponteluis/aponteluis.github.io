@@ -1,35 +1,272 @@
 ---
-import type { ExperienceItem } from '../config/home';
+import CornerArrow from './CornerArrow.astro';
+import MediaFrame from './MediaFrame.astro';
+import {
+  EXPERIENCE_CATEGORY_LABELS,
+  type ExperienceCategory,
+  type ExperienceStage,
+} from '../config/experience';
+import { getMediaSrc } from '../scripts/media';
 
 interface Props {
-  items: readonly ExperienceItem[];
+  items: readonly ExperienceStage[];
 }
 
 const { items } = Astro.props;
+
+const canonicalOrder = Object.keys(EXPERIENCE_CATEGORY_LABELS) as ExperienceCategory[];
+const presentSet = new Set<ExperienceCategory>();
+for (const stage of items) {
+  presentSet.add(stage.category);
+  for (const milestone of stage.milestones ?? []) {
+    presentSet.add(milestone.category);
+  }
+}
+const activeCategories = canonicalOrder.filter((cat) => presentSet.has(cat));
+
+const resolvedItems = await Promise.all(
+  items.map(async (stage) => ({
+    ...stage,
+    milestones: stage.milestones
+      ? await Promise.all(
+          stage.milestones.map(async (milestone) => ({
+            ...milestone,
+            media: milestone.media
+              ? await Promise.all(
+                  milestone.media.map(async (mediaItem) => ({
+                    ...mediaItem,
+                    lightboxSrc: await getMediaSrc(mediaItem.src),
+                  })),
+                )
+              : undefined,
+          })),
+        )
+      : undefined,
+  })),
+);
+
+const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(href));
 ---
 
-<ol class="timeline" data-timeline>
-  {items.map(({ period, role, org, desc, current }, index) => {
-    const delayClass = `reveal-delay-${Math.min(index + 1, 4)}`;
-    return (
-      <li
-        class:list={['timeline-item', 'reveal', delayClass]}
-        data-timeline-item
-        data-current={current ? 'true' : undefined}
-      >
-        <span class="timeline-node" aria-hidden="true"></span>
-        <article class="timeline-row">
-          <div class="timeline-period">{period}</div>
-          <div>
-            <h3 class="timeline-role">{role}</h3>
-            <p class="timeline-org">{org}</p>
-            <p class="timeline-desc">{desc}</p>
-          </div>
-        </article>
-      </li>
-    );
-  })}
-</ol>
+<div class="timeline-root" data-timeline>
+  {activeCategories.length > 1 && (
+    <div class="timeline-filters reveal" role="group" aria-label="Filtrar experiencia por categoría">
+      <ul class="timeline-filter-list">
+        <li>
+          <button
+            type="button"
+            class="timeline-filter-btn"
+            data-timeline-filter="all"
+            aria-pressed="true"
+          >
+            Todo
+          </button>
+        </li>
+        {activeCategories.map((category) => (
+          <li>
+            <button
+              type="button"
+              class="timeline-filter-btn"
+              data-timeline-filter={category}
+              aria-pressed="false"
+            >
+              {EXPERIENCE_CATEGORY_LABELS[category]}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+
+  <div class="timeline-wrap" data-timeline-wrap>
+    <div class="timeline-progress" data-timeline-progress data-visible={resolvedItems.length > 1 ? 'true' : 'false'} aria-hidden="true"></div>
+    <ol class="timeline" data-timeline-list>
+      {resolvedItems.map((stage, index) => {
+        const delayClass = `reveal-delay-${Math.min(index + 1, 4)}`;
+        const stageMeta = [stage.duration, EXPERIENCE_CATEGORY_LABELS[stage.category]]
+          .filter(Boolean)
+          .join(' · ');
+        const hasMilestones = Boolean(stage.milestones && stage.milestones.length > 0);
+
+        return (
+          <li
+            id={`exp-${stage.id}`}
+            class="timeline-item"
+            data-timeline-item
+            data-category={stage.category}
+            data-current={stage.current ? 'true' : undefined}
+          >
+            <span class="timeline-node" aria-hidden="true"></span>
+            <article class:list={['timeline-row', 'reveal', delayClass]}>
+              <div class="timeline-period-col">
+                <div class="timeline-period">{stage.period}</div>
+                {stageMeta && <p class="timeline-meta">{stageMeta}</p>}
+              </div>
+
+              <div class="timeline-content">
+                <h3 class="timeline-role">{stage.role}</h3>
+                <p class="timeline-org">{stage.org}</p>
+                <p class="timeline-desc">{stage.desc}</p>
+
+                {hasMilestones && (
+                  <ul class="timeline-branches" data-timeline-branches>
+                    {stage.milestones!.map((milestone, mIndex) => {
+                      const milestoneMeta = [
+                        milestone.period,
+                        milestone.duration,
+                        EXPERIENCE_CATEGORY_LABELS[milestone.category],
+                      ]
+                        .filter(Boolean)
+                        .join(' · ');
+                      const hasDetails = Boolean(milestone.details);
+                      const hasHighlights = Boolean(milestone.highlights && milestone.highlights.length > 0);
+                      const hasTags = Boolean(milestone.tags && milestone.tags.length > 0);
+                      const hasMedia = Boolean(milestone.media && milestone.media.length > 0);
+                      const hasExtended = hasDetails || hasHighlights || hasTags || hasMedia;
+                      const panelId = `milestone-panel-${stage.id}-${milestone.id}`;
+                      const external = isExternalHref(milestone.href);
+                      const isFirst = mIndex === 0;
+                      const isLast = mIndex === stage.milestones!.length - 1;
+
+                      return (
+                        <li
+                          class="timeline-branch"
+                          data-timeline-branch
+                          data-category={milestone.category}
+                          data-first-visible={isFirst ? 'true' : undefined}
+                          data-last-visible={isLast ? 'true' : undefined}
+                        >
+                          <span class="timeline-branch-node" aria-hidden="true"></span>
+                          <div class="timeline-branch-body">
+                            <div class="timeline-branch-head">
+                              {hasExtended ? (
+                                <h4 class="timeline-branch-heading">
+                                  <button
+                                    type="button"
+                                    class="timeline-branch-toggle"
+                                    data-branch-toggle
+                                    aria-expanded="false"
+                                    aria-controls={panelId}
+                                  >
+                                    <span class="timeline-branch-title-group">
+                                      <span class="timeline-branch-title">{milestone.title}</span>
+                                      <span class="timeline-branch-meta">
+                                        {milestoneMeta}
+                                        {milestone.org && milestone.org !== stage.org ? ` · ${milestone.org}` : ''}
+                                      </span>
+                                    </span>
+                                    <span class="timeline-branch-indicator" aria-hidden="true"></span>
+                                  </button>
+                                </h4>
+                              ) : (
+                                <div class="timeline-branch-static">
+                                  <h4 class="timeline-branch-title">{milestone.title}</h4>
+                                  <p class="timeline-branch-meta">
+                                    {milestoneMeta}
+                                    {milestone.org && milestone.org !== stage.org ? ` · ${milestone.org}` : ''}
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+
+                            <p class="timeline-branch-summary">{milestone.summary}</p>
+
+                            {milestone.href && (
+                              <a
+                                href={milestone.href}
+                                class="timeline-branch-link"
+                                target={external ? '_blank' : undefined}
+                                rel={external ? 'noopener noreferrer' : undefined}
+                              >
+                                <span>{external ? 'Ver recurso' : 'Ver proyecto'}</span>
+                                <CornerArrow class="project-arrow" />
+                              </a>
+                            )}
+
+                            {hasExtended && (
+                              <div
+                                id={panelId}
+                                class="timeline-branch-panel"
+                                data-branch-panel
+                                data-open="false"
+                                aria-hidden="true"
+                                inert
+                              >
+                                <div class="timeline-branch-panel-inner">
+                                  <div class="timeline-branch-details">
+                                    {hasDetails && (
+                                      <p class="timeline-branch-desc">{milestone.details}</p>
+                                    )}
+
+                                    {hasHighlights && (
+                                      <ul class="timeline-branch-highlights">
+                                        {milestone.highlights!.map((point) => (
+                                          <li>{point}</li>
+                                        ))}
+                                      </ul>
+                                    )}
+
+                                    {hasTags && (
+                                      <ul class="timeline-branch-tags" aria-label="Etiquetas">
+                                        {milestone.tags!.map((tag) => (
+                                          <li>{tag}</li>
+                                        ))}
+                                      </ul>
+                                    )}
+
+                                    {hasMedia && (
+                                      <div class="timeline-media-strip">
+                                        {milestone.media!.map((mediaItem) => {
+                                          const mediaUrl = mediaItem.lightboxSrc;
+                                          const lbMeta = [
+                                            milestone.period,
+                                            milestone.org ?? stage.org,
+                                          ]
+                                            .filter(Boolean)
+                                            .join(' · ');
+
+                                          return (
+                                            <figure class="timeline-media-item">
+                                              <div
+                                                class="timeline-media-thumb"
+                                                data-lightbox-src={mediaUrl}
+                                                data-lightbox-title={mediaUrl ? mediaItem.caption ?? milestone.title : undefined}
+                                                data-lightbox-meta={mediaUrl ? lbMeta : undefined}
+                                                data-lightbox-alt={mediaUrl ? mediaItem.alt : undefined}
+                                                role={mediaUrl ? 'button' : undefined}
+                                                tabindex={mediaUrl ? '0' : undefined}
+                                                aria-label={mediaUrl ? `Ver ${mediaItem.caption ?? mediaItem.alt}` : undefined}
+                                              >
+                                                <MediaFrame src={mediaItem.src} alt={mediaItem.alt} />
+                                              </div>
+                                              {mediaItem.caption && (
+                                                <figcaption class="timeline-media-caption">
+                                                  {mediaItem.caption}
+                                                </figcaption>
+                                              )}
+                                            </figure>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </article>
+          </li>
+        );
+      })}
+    </ol>
+  </div>
+</div>
 
 <script>
   let cleanupTimeline: (() => void) | null = null;
@@ -38,93 +275,371 @@ const { items } = Astro.props;
     cleanupTimeline?.();
     cleanupTimeline = null;
 
-    const timeline = document.querySelector<HTMLOListElement>('[data-timeline]');
-    if (!timeline) return;
+    const root = document.querySelector<HTMLElement>('[data-timeline]');
+    const wrap = root?.querySelector<HTMLElement>('[data-timeline-wrap]');
+    const progressEl = wrap?.querySelector<HTMLElement>('[data-timeline-progress]');
+    if (!root || !wrap || !progressEl) return;
 
-    const items = Array.from(timeline.querySelectorAll<HTMLLIElement>('[data-timeline-item]'));
+    const items = Array.from(wrap.querySelectorAll<HTMLLIElement>('[data-timeline-item]'));
     if (items.length === 0) return;
 
-    const firstNode = items[0].querySelector<HTMLElement>('.timeline-node');
-    const lastNode = items[items.length - 1].querySelector<HTMLElement>('.timeline-node');
+    const filterBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-timeline-filter]'));
+    const toggles = Array.from(wrap.querySelectorAll<HTMLButtonElement>('[data-branch-toggle]'));
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const controller = new AbortController();
     const { signal } = controller;
-    let rafId: number | null = null;
+    let scrollRafId: number | null = null;
+    let measureRafId: number | null = null;
+    let trackRafId: number | null = null;
+    let trackUntil = 0;
     let lineTop = 0;
     let lineHeight = 0;
+    let lastProgressHeight = -1;
+    let cachedItems: { item: HTMLLIElement; centerY: number; reached: boolean | null }[] = [];
+
+    const getVisibleItems = () => items.filter((item) => !item.hidden);
+
+    const getCenterYRelativeToWrap = (el: HTMLElement): number => {
+      let y = el.offsetHeight * 0.5;
+      let cur: HTMLElement | null = el;
+      while (cur && cur !== wrap) {
+        y += cur.offsetTop;
+        cur = cur.offsetParent as HTMLElement | null;
+      }
+      return y;
+    };
 
     const measureLine = () => {
-      if (!firstNode || !lastNode) {
-        lineTop = 0;
-        lineHeight = Math.max(0, timeline.offsetHeight);
-      } else {
-        lineTop = items[0].offsetTop + firstNode.offsetTop + firstNode.offsetHeight * 0.5;
-        const lineEnd =
-          items[items.length - 1].offsetTop + lastNode.offsetTop + lastNode.offsetHeight * 0.5;
-        lineHeight = Math.max(0, lineEnd - lineTop);
-      }
-      timeline.style.setProperty('--timeline-line-top', `${lineTop.toFixed(1)}px`);
-      timeline.style.setProperty('--timeline-line-height', `${lineHeight.toFixed(1)}px`);
-    };
-
-    if (reducedMotion) {
-      measureLine();
-      timeline.style.setProperty('--timeline-progress', '1');
-      items.forEach((item) => {
-        item.dataset.reached = 'true';
+      const visible = getVisibleItems();
+      cachedItems = visible.map((item) => {
+        const node = item.querySelector<HTMLElement>('.timeline-node');
+        const centerY = node
+          ? Math.round(getCenterYRelativeToWrap(node))
+          : Math.round(item.offsetTop + 10);
+        const reached =
+          item.dataset.reached === 'true' ? true : item.dataset.reached === 'false' ? false : null;
+        return { item, centerY, reached };
       });
-      window.addEventListener('resize', measureLine, { passive: true, signal });
-      cleanupTimeline = () => {
-        controller.abort();
-      };
-      return;
-    }
+
+      if (cachedItems.length <= 1) {
+        lineTop = cachedItems.length === 1 ? cachedItems[0].centerY : 0;
+        lineHeight = 0;
+        lastProgressHeight = 0;
+        progressEl.dataset.visible = 'false';
+        wrap.style.setProperty('--timeline-line-top', `${lineTop}px`);
+        wrap.style.setProperty('--timeline-line-height', '0px');
+        wrap.style.setProperty('--timeline-progress-height', '0px');
+        return;
+      }
+
+      lineTop = cachedItems[0].centerY;
+      const lineEnd = cachedItems[cachedItems.length - 1].centerY;
+      lineHeight = Math.max(0, lineEnd - lineTop);
+
+      progressEl.dataset.visible = lineHeight > 0 ? 'true' : 'false';
+      wrap.style.setProperty('--timeline-line-top', `${lineTop}px`);
+      wrap.style.setProperty('--timeline-line-height', `${lineHeight}px`);
+    };
 
     const updateProgress = () => {
-      const timelineRect = timeline.getBoundingClientRect();
-      if (timelineRect.height <= 0) return;
+      if (cachedItems.length === 0) {
+        if (lastProgressHeight !== 0) {
+          lastProgressHeight = 0;
+          wrap.style.setProperty('--timeline-progress-height', '0px');
+        }
+        return;
+      }
 
+      if (reducedMotion) {
+        if (lastProgressHeight !== lineHeight) {
+          lastProgressHeight = lineHeight;
+          wrap.style.setProperty('--timeline-progress-height', `${lineHeight}px`);
+        }
+        for (const entry of cachedItems) {
+          if (entry.reached !== true) {
+            entry.reached = true;
+            entry.item.dataset.reached = 'true';
+          }
+        }
+        return;
+      }
+
+      const wrapTop = wrap.getBoundingClientRect().top;
       const triggerY = window.innerHeight * 0.64;
-      const lineStartY = timelineRect.top + lineTop;
+      const lineStartY = wrapTop + lineTop;
       const progress =
-        lineHeight > 0 ? Math.min(1, Math.max(0, (triggerY - lineStartY) / lineHeight)) : 1;
-      timeline.style.setProperty('--timeline-progress', progress.toFixed(4));
+        lineHeight > 0 ? Math.min(1, Math.max(0, (triggerY - lineStartY) / lineHeight)) : 0;
+      const progressHeight = Math.round(lineHeight * progress);
 
-      for (const item of items) {
-        const node = item.querySelector<HTMLElement>('.timeline-node');
-        const nodeCenterY = node
-          ? node.getBoundingClientRect().top + node.offsetHeight * 0.5
-          : item.getBoundingClientRect().top + 10;
-        item.dataset.reached = nodeCenterY <= triggerY ? 'true' : 'false';
+      if (progressHeight !== lastProgressHeight) {
+        lastProgressHeight = progressHeight;
+        wrap.style.setProperty('--timeline-progress-height', `${progressHeight}px`);
+      }
+
+      for (const entry of cachedItems) {
+        const nextReached = wrapTop + entry.centerY <= triggerY;
+        if (entry.reached !== nextReached) {
+          entry.reached = nextReached;
+          entry.item.dataset.reached = nextReached ? 'true' : 'false';
+        }
       }
     };
 
-    const update = () => {
-      rafId = null;
+    const measureAndUpdate = () => {
+      measureLine();
       updateProgress();
     };
 
-    const onResize = () => {
-      measureLine();
-      if (rafId !== null) return;
-      rafId = requestAnimationFrame(update);
+    const onScrollFrame = () => {
+      scrollRafId = null;
+      updateProgress();
     };
 
-    const schedule = () => {
-      if (rafId !== null) return;
-      rafId = requestAnimationFrame(update);
+    const scheduleScroll = () => {
+      if (scrollRafId !== null) return;
+      scrollRafId = requestAnimationFrame(onScrollFrame);
     };
 
-    measureLine();
-    updateProgress();
-    window.addEventListener('scroll', schedule, { passive: true, signal });
-    window.addEventListener('resize', onResize, { passive: true, signal });
+    const notifyLayoutChanged = () => {
+      window.dispatchEvent(new Event('layout:changed'));
+    };
+
+    const flushAndMeasure = () => {
+      if (scrollRafId !== null) {
+        cancelAnimationFrame(scrollRafId);
+        scrollRafId = null;
+      }
+      if (measureRafId !== null) {
+        cancelAnimationFrame(measureRafId);
+        measureRafId = null;
+      }
+      measureAndUpdate();
+    };
+
+    const scheduleMeasure = (emitLayout = false) => {
+      if (measureRafId !== null) return;
+      measureRafId = requestAnimationFrame(() => {
+        measureRafId = null;
+        const prevHeight = lineHeight;
+        measureAndUpdate();
+        if (emitLayout && lineHeight !== prevHeight) {
+          notifyLayoutChanged();
+        }
+      });
+    };
+
+    const stopTracking = () => {
+      if (trackRafId !== null) {
+        cancelAnimationFrame(trackRafId);
+        trackRafId = null;
+      }
+      trackUntil = 0;
+    };
+
+    const trackStep = (now: number) => {
+      const prevHeight = lineHeight;
+      measureAndUpdate();
+      if (lineHeight !== prevHeight) {
+        notifyLayoutChanged();
+      }
+      if (now < trackUntil) {
+        trackRafId = requestAnimationFrame(trackStep);
+      } else {
+        trackRafId = null;
+        notifyLayoutChanged();
+      }
+    };
+
+    const startTracking = (durationMs = 360) => {
+      flushAndMeasure();
+      notifyLayoutChanged();
+      if (reducedMotion) return;
+      trackUntil = performance.now() + durationMs;
+      if (trackRafId === null) {
+        trackRafId = requestAnimationFrame(trackStep);
+      }
+    };
+
+    const syncBranchEdges = (branches: HTMLLIElement[]) => {
+      const visible = branches.filter((branch) => !branch.hidden);
+      branches.forEach((branch) => {
+        delete branch.dataset.firstVisible;
+        delete branch.dataset.lastVisible;
+      });
+      if (visible.length > 0) {
+        visible[0].dataset.firstVisible = 'true';
+        visible[visible.length - 1].dataset.lastVisible = 'true';
+      }
+    };
+
+    const applyFilter = (selected: string) => {
+      filterBtns.forEach((btn) => {
+        btn.setAttribute('aria-pressed', btn.dataset.timelineFilter === selected ? 'true' : 'false');
+      });
+
+      items.forEach((item) => {
+        const branches = Array.from(item.querySelectorAll<HTMLLIElement>('[data-timeline-branch]'));
+        const branchList = item.querySelector<HTMLUListElement>('[data-timeline-branches]');
+        const row = item.querySelector<HTMLElement>('.timeline-row');
+
+        if (selected === 'all') {
+          item.hidden = false;
+          branches.forEach((branch) => {
+            branch.hidden = false;
+          });
+          syncBranchEdges(branches);
+          if (branchList) branchList.hidden = branches.length === 0;
+          row?.classList.add('is-visible');
+          return;
+        }
+
+        const stageMatches = item.dataset.category === selected;
+        let visibleBranches = 0;
+
+        branches.forEach((branch) => {
+          const match = branch.dataset.category === selected;
+          branch.hidden = !match;
+          if (match) visibleBranches++;
+        });
+
+        syncBranchEdges(branches);
+        const showStage = stageMatches || visibleBranches > 0;
+        item.hidden = !showStage;
+        if (branchList) branchList.hidden = visibleBranches === 0;
+        if (showStage) {
+          row?.classList.add('is-visible');
+        }
+      });
+
+      flushAndMeasure();
+      notifyLayoutChanged();
+    };
+
+    const revealTargetById = (id: string) => {
+      if (!id) return;
+      const target = document.getElementById(id);
+      if (!target || !wrap.contains(target)) return;
+      const stage = target.closest<HTMLLIElement>('[data-timeline-item]');
+      if (stage?.hidden) {
+        applyFilter('all');
+      }
+    };
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener(
+        'click',
+        () => {
+          const filter = btn.dataset.timelineFilter ?? 'all';
+          applyFilter(filter);
+        },
+        { signal },
+      );
+    });
+
+    toggles.forEach((btn) => {
+      const panelId = btn.getAttribute('aria-controls');
+      const panel = panelId ? document.getElementById(panelId) : null;
+      if (!panel) return;
+
+      btn.addEventListener(
+        'click',
+        () => {
+          const expanded = btn.getAttribute('aria-expanded') === 'true';
+          const next = !expanded;
+          btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+          panel.dataset.open = next ? 'true' : 'false';
+          panel.setAttribute('aria-hidden', next ? 'false' : 'true');
+          if (next) {
+            panel.removeAttribute('inert');
+          } else {
+            panel.setAttribute('inert', '');
+          }
+          startTracking(360);
+        },
+        { signal },
+      );
+    });
+
+    wrap.addEventListener(
+      'transitionend',
+      (event) => {
+        if (event.propertyName === 'grid-template-rows' || event.propertyName === 'height') {
+          flushAndMeasure();
+          notifyLayoutChanged();
+        }
+      },
+      { signal },
+    );
+
+    wrap.addEventListener(
+      'transitioncancel',
+      (event) => {
+        if (event.propertyName === 'grid-template-rows' || event.propertyName === 'height') {
+          flushAndMeasure();
+          notifyLayoutChanged();
+        }
+      },
+      { signal },
+    );
+
+    const resizeObserver = new ResizeObserver(() => {
+      if (trackRafId !== null) return;
+      scheduleMeasure(true);
+    });
+    resizeObserver.observe(wrap);
+
+    items.forEach((item) => {
+      syncBranchEdges(Array.from(item.querySelectorAll<HTMLLIElement>('[data-timeline-branch]')));
+    });
+    if (window.location.hash) {
+      revealTargetById(window.location.hash.slice(1));
+    }
+    measureAndUpdate();
+
+    window.addEventListener(
+      'experience:reveal',
+      (event) => {
+        const customEvent = event as CustomEvent<{ id?: string }>;
+        if (customEvent.detail?.id) {
+          revealTargetById(customEvent.detail.id);
+        }
+      },
+      { signal },
+    );
+
+    window.addEventListener(
+      'hashchange',
+      () => {
+        if (window.location.hash) {
+          revealTargetById(window.location.hash.slice(1));
+        }
+      },
+      { signal },
+    );
+
+    if (!reducedMotion) {
+      window.addEventListener('scroll', scheduleScroll, { passive: true, signal });
+    }
+    window.addEventListener('resize', flushAndMeasure, { passive: true, signal });
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (!document.hidden) flushAndMeasure();
+      },
+      { signal },
+    );
 
     cleanupTimeline = () => {
       controller.abort();
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
+      resizeObserver.disconnect();
+      stopTracking();
+      if (scrollRafId !== null) {
+        cancelAnimationFrame(scrollRafId);
+        scrollRafId = null;
+      }
+      if (measureRafId !== null) {
+        cancelAnimationFrame(measureRafId);
+        measureRafId = null;
       }
     };
   };

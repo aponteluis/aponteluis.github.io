@@ -1,5 +1,7 @@
 ---
 import CornerArrow from './CornerArrow.astro';
+import MediaFrame from './MediaFrame.astro';
+import type { MediaSource } from '../scripts/media';
 
 interface Props {
   year: string;
@@ -7,6 +9,9 @@ interface Props {
   summary: string;
   tags: readonly string[];
   href?: string;
+  cover?: MediaSource;
+  coverAlt?: string;
+  showCover?: boolean;
   delayClass?: string;
 }
 
@@ -16,10 +21,14 @@ const {
   summary,
   tags,
   href,
+  cover,
+  coverAlt,
+  showCover = false,
   delayClass = '',
 } = Astro.props;
 
 const isExternal = href?.startsWith('http');
+const renderCover = showCover || Boolean(cover);
 ---
 
 {href ? (
@@ -29,6 +38,11 @@ const isExternal = href?.startsWith('http');
     target={isExternal ? '_blank' : undefined}
     rel={isExternal ? 'noopener noreferrer' : undefined}
   >
+    {renderCover && (
+      <div class="project-cover">
+        <MediaFrame src={cover} alt={coverAlt ?? title} class="project-cover-img" />
+      </div>
+    )}
     <div class="project-head">
       <h3 class="project-title">
         <span>{title}</span>
@@ -45,6 +59,11 @@ const isExternal = href?.startsWith('http');
   </a>
 ) : (
   <article class:list={['project-item', 'reveal', delayClass]}>
+    {renderCover && (
+      <div class="project-cover">
+        <MediaFrame src={cover} alt={coverAlt ?? title} class="project-cover-img" />
+      </div>
+    )}
     <div class="project-head">
       <h3 class="project-title">
         <span>{title}</span>

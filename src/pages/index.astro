@@ -5,6 +5,7 @@ import SectionHeader from '../components/SectionHeader.astro';
 import ProfileFrame from '../components/ProfileFrame.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import ExperienceTimeline from '../components/ExperienceTimeline.astro';
+import AvailabilityBadge from '../components/AvailabilityBadge.astro';
 import SaturnOrbit from '../components/SaturnOrbit.astro';
 import ScrollRail from '../components/ScrollRail.astro';
 
@@ -14,6 +15,8 @@ import { PROFILE, PROJECTS, EXPERIENCE } from '../config/home';
 const contactLinks = (['mail', 'linkedin'] as const)
   .map((icon) => SITE.socials.find((item) => item.icon === icon))
   .filter((item): item is (typeof SITE.socials)[number] => item !== undefined);
+
+const hasProjectCovers = PROJECTS.some((p) => Boolean(p.cover));
 ---
 
 <MainLayout isHome>
@@ -22,9 +25,12 @@ const contactLinks = (['mail', 'linkedin'] as const)
     <section id="inicio" class="container hero">
       <p class="hero-kicker">Halo, soy</p>
       <h1 class="hero-title">{SITE.brand}</h1>
-      <p class="hero-desc">
-        ¡Bienvenido!
-      </p>
+      <div class="hero-desc-group">
+        <p class="hero-desc">
+          ¡Bienvenido!
+        </p>
+        <AvailabilityBadge class="hero-availability" />
+      </div>
       <div class="hero-socials">
         <SocialBar iconOnly />
       </div>
@@ -72,6 +78,13 @@ const contactLinks = (['mail', 'linkedin'] as const)
     </div>
   </section>
 
+  <section id="experiencia" class="section">
+    <div class="container">
+      <SectionHeader title="Experiencia" />
+      <ExperienceTimeline items={EXPERIENCE} />
+    </div>
+  </section>
+
   <section id="proyectos" class="section">
     <div class="container">
       <SectionHeader
@@ -83,17 +96,11 @@ const contactLinks = (['mail', 'linkedin'] as const)
         {PROJECTS.map((project, index) => (
           <ProjectCard
             {...project}
+            showCover={hasProjectCovers}
             delayClass={`reveal-delay-${Math.min(index + 1, 4)}`}
           />
         ))}
       </div>
-    </div>
-  </section>
-
-  <section id="experiencia" class="section">
-    <div class="container">
-      <SectionHeader title="Experiencia" />
-      <ExperienceTimeline items={EXPERIENCE} />
     </div>
   </section>
 
@@ -104,7 +111,10 @@ const contactLinks = (['mail', 'linkedin'] as const)
         description="Lorem ipsum dolor sit amet, elit sed do eiusmod tempor."
         align="center"
       />
-      <div class="contact-actions reveal reveal-delay-1">
+      <div class="contact-availability reveal reveal-delay-1">
+        <AvailabilityBadge />
+      </div>
+      <div class="contact-actions reveal reveal-delay-2">
         <SocialBar items={contactLinks} iconOnly />
       </div>
     </div>

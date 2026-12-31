@@ -121,6 +121,7 @@ import { HOME_SECTIONS } from '../config/home';
 
     window.addEventListener('scroll', schedule, { passive: true, signal });
     window.addEventListener('resize', schedule, { passive: true, signal });
+    window.addEventListener('layout:changed', schedule, { signal });
     update();
 
     cleanupRail = () => {

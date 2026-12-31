@@ -1,5 +1,6 @@
 import earthImg from '../assets/earth.jpg';
 import type { MediaSource } from '../scripts/media';
+import type { ExperienceStage } from './experience';
 
 export interface HomeSectionItem {
   id: string;
@@ -41,6 +42,8 @@ export interface ProjectItem {
   summary: string;
   tags: readonly string[];
   href?: string;
+  cover?: MediaSource;
+  coverAlt?: string;
   role?: string;
   overview?: string;
   highlights?: readonly string[];
@@ -48,19 +51,21 @@ export interface ProjectItem {
   gallery?: readonly ProjectGalleryItem[];
 }
 
-export interface ExperienceItem {
-  period: string;
-  role: string;
-  org: string;
-  desc: string;
-  current?: boolean;
-}
+export {
+  EXPERIENCE,
+  EXPERIENCE_CATEGORY_LABELS,
+  type ExperienceCategory,
+  type ExperienceMedia,
+  type ExperienceMilestone,
+  type ExperienceStage,
+} from './experience';
+export type ExperienceItem = ExperienceStage;
 
 export const HOME_SECTIONS: readonly HomeSectionItem[] = [
   { id: 'inicio', label: 'Inicio', hint: 'Portada', href: '/', keywords: 'inicio portada hero home' },
   { id: 'perfil', label: 'Perfil', hint: 'Sobre mí', href: '/#perfil', keywords: 'perfil bio sobre mi stack' },
-  { id: 'proyectos', label: 'Proyectos', hint: 'Trabajo', href: '/#proyectos', keywords: 'proyectos trabajo portfolio' },
   { id: 'experiencia', label: 'Experiencia', hint: 'Trayectoria', href: '/#experiencia', keywords: 'experiencia trabajo trayectoria' },
+  { id: 'proyectos', label: 'Proyectos', hint: 'Trabajo', href: '/#proyectos', keywords: 'proyectos trabajo portfolio' },
   { id: 'hablemos', label: 'Hablemos', hint: 'Contacto', href: '/#hablemos', keywords: 'hablemos contacto email' },
 ];
 
@@ -98,6 +103,8 @@ export const PROJECTS: readonly ProjectItem[] = [
     summary: 'Lorem ipsum dolor sit amet, elit sed do eiusmod tempor.',
     tags: ['Lorem', 'Ipsum', 'Dolor'],
     href: '/proyectos/proyecto-alpha',
+    cover: earthImg,
+    coverAlt: 'Vista previa de Proyecto Alpha',
     role: 'Lorem ipsum',
     overview:
       'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
@@ -154,27 +161,5 @@ export const PROJECTS: readonly ProjectItem[] = [
       'Aut odit aut fugit sed quia consequuntur magni dolores.',
       'Neque porro quisquam est qui dolorem ipsum quia dolor.',
     ],
-  },
-];
-
-export const EXPERIENCE: readonly ExperienceItem[] = [
-  {
-    period: '2024 — Actual',
-    role: 'Lorem Ipsum Dolor',
-    org: 'Consectetur Studio',
-    desc: 'Lorem ipsum dolor sit amet, tempor incididunt labore et dolore magna.',
-    current: true,
-  },
-  {
-    period: '2022 — 2024',
-    role: 'Sit Amet Adipiscing',
-    org: 'Eiusmod Collective',
-    desc: 'Ut enim ad minim veniam, laboris nisi aliquip ex ea commodo.',
-  },
-  {
-    period: '2020 — 2022',
-    role: 'Tempor Incididunt',
-    org: 'Dolore Lab',
-    desc: 'Quis nostrud exercitation ullamco, aute irure dolor in reprehenderit.',
   },
 ];

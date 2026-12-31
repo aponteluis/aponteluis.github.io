@@ -1,0 +1,32 @@
+---
+import { AVAILABILITY } from '../config/site';
+
+interface Props {
+  active?: boolean;
+  label?: string;
+  location?: string;
+  showLocation?: boolean;
+  class?: string;
+}
+
+const {
+  active = AVAILABILITY.active,
+  label = AVAILABILITY.label,
+  location = AVAILABILITY.location,
+  showLocation = true,
+  class: className,
+} = Astro.props;
+
+const text = showLocation && location ? `${label} · ${location}` : label;
+---
+
+<span
+  class:list={['availability', className]}
+  data-active={active ? 'true' : 'false'}
+>
+  <span class="availability-indicator" aria-hidden="true">
+    <span class="availability-ring"></span>
+    <span class="availability-dot"></span>
+  </span>
+  <span class="availability-text">{text}</span>
+</span>
