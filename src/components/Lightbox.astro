@@ -101,7 +101,14 @@
     };
 
     const openAt = (trigger: HTMLElement) => {
-      if (!isTriggerAvailable(trigger)) return;
+      const cmdDialog = document.querySelector<HTMLDialogElement>('[data-cmd-dialog]');
+      if (
+        !isTriggerAvailable(trigger) ||
+        document.documentElement.dataset.cmdOpen === 'true' ||
+        cmdDialog?.open
+      ) {
+        return;
+      }
       if (closeTimer !== null) {
         window.clearTimeout(closeTimer);
         closeTimer = null;
@@ -130,7 +137,6 @@
 
       if (dialog.dataset.closing === 'true') return;
       dialog.dataset.closing = 'true';
-      delete document.documentElement.dataset.lightboxOpen;
       closeTimer = window.setTimeout(finishClose, 240);
     };
 

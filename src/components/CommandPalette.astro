@@ -230,9 +230,23 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
     let visibleItems: HTMLElement[] = [];
     let activeItem: HTMLElement | null = null;
     let copyTimer: number | null = null;
+    let copyHintEl: HTMLElement | null = null;
+    let copyOriginalText = '';
     let closeTimer: number | null = null;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+
+    const clearCopyTimer = () => {
+      if (copyTimer !== null) {
+        window.clearTimeout(copyTimer);
+        copyTimer = null;
+      }
+      if (copyHintEl) {
+        copyHintEl.textContent = copyOriginalText;
+        copyHintEl = null;
+        copyOriginalText = '';
+      }
+    };
 
     const focusInputIfDesktop = () => {
       if (!isCoarsePointer) input.focus();
@@ -284,15 +298,18 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
         window.clearTimeout(closeTimer);
         closeTimer = null;
       }
+      clearCopyTimer();
       delete dialog.dataset.closing;
       delete document.documentElement.dataset.cmdOpen;
       if (dialog.open) dialog.close();
     };
 
     const openPalette = () => {
+      const lightboxDialog = document.querySelector<HTMLDialogElement>('[data-lightbox]');
       if (
         document.documentElement.classList.contains('intro-lock') ||
-        document.documentElement.dataset.lightboxOpen === 'true'
+        document.documentElement.dataset.lightboxOpen === 'true' ||
+        lightboxDialog?.open
       ) {
         return;
       }
@@ -300,6 +317,7 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
         window.clearTimeout(closeTimer);
         closeTimer = null;
       }
+      clearCopyTimer();
       if (dialog.open && dialog.dataset.closing === 'true') {
         delete dialog.dataset.closing;
         document.documentElement.dataset.cmdOpen = 'true';
@@ -328,7 +346,6 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
 
       if (dialog.dataset.closing === 'true') return;
       dialog.dataset.closing = 'true';
-      delete document.documentElement.dataset.cmdOpen;
       closeTimer = window.setTimeout(finishClose, 220);
     };
 
@@ -414,18 +431,21 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
         async (event) => {
           const copyValue = item.dataset.cmdCopy;
           if (copyValue) {
+            clearCopyTimer();
             const hint = item.querySelector<HTMLElement>('[data-cmd-copy-hint]');
+            if (hint) {
+              copyHintEl = hint;
+              copyOriginalText = copyValue;
+            }
             try {
               await navigator.clipboard.writeText(copyValue);
               if (hint) hint.textContent = 'Copiado';
             } catch {
               if (hint) hint.textContent = copyValue;
             }
-            if (copyTimer !== null) window.clearTimeout(copyTimer);
             copyTimer = window.setTimeout(() => {
-              if (hint) hint.textContent = copyValue;
+              clearCopyTimer();
               closePalette();
-              copyTimer = null;
             }, 650);
             return;
           }
@@ -455,7 +475,6 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
               closePalette(true);
               const targetId = url.hash.slice(1);
               history.pushState(null, '', url.hash);
-              window.dispatchEvent(new CustomEvent('experience:reveal', { detail: { id: targetId } }));
               document.getElementById(targetId)?.scrollIntoView({
                 behavior: reducedMotion ? 'auto' : 'smooth',
               });

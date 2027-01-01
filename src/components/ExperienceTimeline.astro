@@ -3,7 +3,6 @@ import CornerArrow from './CornerArrow.astro';
 import MediaFrame from './MediaFrame.astro';
 import {
   EXPERIENCE_CATEGORY_LABELS,
-  type ExperienceCategory,
   type ExperienceStage,
 } from '../config/experience';
 import { getMediaSrc } from '../scripts/media';
@@ -14,16 +13,6 @@ interface Props {
 
 const { items } = Astro.props;
 
-const canonicalOrder = Object.keys(EXPERIENCE_CATEGORY_LABELS) as ExperienceCategory[];
-const presentSet = new Set<ExperienceCategory>();
-for (const stage of items) {
-  presentSet.add(stage.category);
-  for (const milestone of stage.milestones ?? []) {
-    presentSet.add(milestone.category);
-  }
-}
-const activeCategories = canonicalOrder.filter((cat) => presentSet.has(cat));
-
 const resolvedItems = await Promise.all(
   items.map(async (stage) => ({
     ...stage,
@@ -32,12 +21,10 @@ const resolvedItems = await Promise.all(
           stage.milestones.map(async (milestone) => ({
             ...milestone,
             media: milestone.media
-              ? await Promise.all(
-                  milestone.media.map(async (mediaItem) => ({
-                    ...mediaItem,
-                    lightboxSrc: await getMediaSrc(mediaItem.src),
-                  })),
-                )
+              ? {
+                  ...milestone.media,
+                  lightboxSrc: await getMediaSrc(milestone.media.src),
+                }
               : undefined,
           })),
         )
@@ -49,35 +36,6 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
 ---
 
 <div class="timeline-root" data-timeline>
-  {activeCategories.length > 1 && (
-    <div class="timeline-filters reveal" role="group" aria-label="Filtrar experiencia por categoría">
-      <ul class="timeline-filter-list">
-        <li>
-          <button
-            type="button"
-            class="timeline-filter-btn"
-            data-timeline-filter="all"
-            aria-pressed="true"
-          >
-            Todo
-          </button>
-        </li>
-        {activeCategories.map((category) => (
-          <li>
-            <button
-              type="button"
-              class="timeline-filter-btn"
-              data-timeline-filter={category}
-              aria-pressed="false"
-            >
-              {EXPERIENCE_CATEGORY_LABELS[category]}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )}
-
   <div class="timeline-wrap" data-timeline-wrap>
     <div class="timeline-progress" data-timeline-progress data-visible={resolvedItems.length > 1 ? 'true' : 'false'} aria-hidden="true"></div>
     <ol class="timeline" data-timeline-list>
@@ -91,9 +49,8 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
         return (
           <li
             id={`exp-${stage.id}`}
-            class="timeline-item"
+            class:list={['timeline-item', delayClass]}
             data-timeline-item
-            data-category={stage.category}
             data-current={stage.current ? 'true' : undefined}
           >
             <span class="timeline-node" aria-hidden="true"></span>
@@ -121,7 +78,7 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
                       const hasDetails = Boolean(milestone.details);
                       const hasHighlights = Boolean(milestone.highlights && milestone.highlights.length > 0);
                       const hasTags = Boolean(milestone.tags && milestone.tags.length > 0);
-                      const hasMedia = Boolean(milestone.media && milestone.media.length > 0);
+                      const hasMedia = Boolean(milestone.media);
                       const hasExtended = hasDetails || hasHighlights || hasTags || hasMedia;
                       const panelId = `milestone-panel-${stage.id}-${milestone.id}`;
                       const external = isExternalHref(milestone.href);
@@ -132,7 +89,6 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
                         <li
                           class="timeline-branch"
                           data-timeline-branch
-                          data-category={milestone.category}
                           data-first-visible={isFirst ? 'true' : undefined}
                           data-last-visible={isLast ? 'true' : undefined}
                         >
@@ -214,41 +170,53 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
                                       </ul>
                                     )}
 
-                                    {hasMedia && (
-                                      <div class="timeline-media-strip">
-                                        {milestone.media!.map((mediaItem) => {
-                                          const mediaUrl = mediaItem.lightboxSrc;
-                                          const lbMeta = [
-                                            milestone.period,
-                                            milestone.org ?? stage.org,
-                                          ]
-                                            .filter(Boolean)
-                                            .join(' · ');
+                                    {milestone.media && (() => {
+                                      const mediaItem = milestone.media;
+                                      const mediaUrl = mediaItem.lightboxSrc;
+                                      const lbMeta = [
+                                        milestone.period,
+                                        milestone.org ?? stage.org,
+                                      ]
+                                        .filter(Boolean)
+                                        .join(' · ');
 
-                                          return (
-                                            <figure class="timeline-media-item">
-                                              <div
-                                                class="timeline-media-thumb"
-                                                data-lightbox-src={mediaUrl}
-                                                data-lightbox-title={mediaUrl ? mediaItem.caption ?? milestone.title : undefined}
-                                                data-lightbox-meta={mediaUrl ? lbMeta : undefined}
-                                                data-lightbox-alt={mediaUrl ? mediaItem.alt : undefined}
-                                                role={mediaUrl ? 'button' : undefined}
-                                                tabindex={mediaUrl ? '0' : undefined}
-                                                aria-label={mediaUrl ? `Ver ${mediaItem.caption ?? mediaItem.alt}` : undefined}
+                                      return (
+                                        <figure class="timeline-media">
+                                          <div
+                                            class="timeline-media-btn"
+                                            data-lightbox-src={mediaUrl}
+                                            data-lightbox-title={mediaUrl ? mediaItem.caption ?? milestone.title : undefined}
+                                            data-lightbox-meta={mediaUrl ? lbMeta : undefined}
+                                            data-lightbox-alt={mediaUrl ? mediaItem.alt : undefined}
+                                            role={mediaUrl ? 'button' : undefined}
+                                            tabindex={mediaUrl ? '0' : undefined}
+                                            aria-label={mediaUrl ? `Ampliar ${mediaItem.caption ?? mediaItem.alt}` : undefined}
+                                          >
+                                            <MediaFrame src={mediaItem.src} alt={mediaItem.alt} class="timeline-media-img" />
+                                            <span class="timeline-media-overlay" aria-hidden="true">
+                                              <span class="timeline-media-caption">
+                                                {mediaItem.caption ?? ''}
+                                              </span>
+                                              <svg
+                                                class="timeline-media-icon"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="1.6"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                                aria-hidden="true"
                                               >
-                                                <MediaFrame src={mediaItem.src} alt={mediaItem.alt} />
-                                              </div>
-                                              {mediaItem.caption && (
-                                                <figcaption class="timeline-media-caption">
-                                                  {mediaItem.caption}
-                                                </figcaption>
-                                              )}
-                                            </figure>
-                                          );
-                                        })}
-                                      </div>
-                                    )}
+                                                <path d="M15 3h6v6" />
+                                                <path d="M9 21H3v-6" />
+                                                <path d="M21 3l-7 7" />
+                                                <path d="M3 21l7-7" />
+                                              </svg>
+                                            </span>
+                                          </div>
+                                        </figure>
+                                      );
+                                    })()}
                                   </div>
                                 </div>
                               </div>
@@ -283,7 +251,6 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
     const items = Array.from(wrap.querySelectorAll<HTMLLIElement>('[data-timeline-item]'));
     if (items.length === 0) return;
 
-    const filterBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-timeline-filter]'));
     const toggles = Array.from(wrap.querySelectorAll<HTMLButtonElement>('[data-branch-toggle]'));
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const controller = new AbortController();
@@ -294,10 +261,9 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
     let trackUntil = 0;
     let lineTop = 0;
     let lineHeight = 0;
+    let lastWrapHeight = 0;
     let lastProgressHeight = -1;
     let cachedItems: { item: HTMLLIElement; centerY: number; reached: boolean | null }[] = [];
-
-    const getVisibleItems = () => items.filter((item) => !item.hidden);
 
     const getCenterYRelativeToWrap = (el: HTMLElement): number => {
       let y = el.offsetHeight * 0.5;
@@ -310,8 +276,8 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
     };
 
     const measureLine = () => {
-      const visible = getVisibleItems();
-      cachedItems = visible.map((item) => {
+      lastWrapHeight = wrap.offsetHeight;
+      cachedItems = items.map((item) => {
         const node = item.querySelector<HTMLElement>('.timeline-node');
         const centerY = node
           ? Math.round(getCenterYRelativeToWrap(node))
@@ -420,9 +386,9 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
       if (measureRafId !== null) return;
       measureRafId = requestAnimationFrame(() => {
         measureRafId = null;
-        const prevHeight = lineHeight;
+        const prevWrapHeight = lastWrapHeight;
         measureAndUpdate();
-        if (emitLayout && lineHeight !== prevHeight) {
+        if (emitLayout && lastWrapHeight !== prevWrapHeight) {
           notifyLayoutChanged();
         }
       });
@@ -437,9 +403,9 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
     };
 
     const trackStep = (now: number) => {
-      const prevHeight = lineHeight;
+      const prevWrapHeight = lastWrapHeight;
       measureAndUpdate();
-      if (lineHeight !== prevHeight) {
+      if (lastWrapHeight !== prevWrapHeight) {
         notifyLayoutChanged();
       }
       if (now < trackUntil) {
@@ -461,80 +427,15 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
     };
 
     const syncBranchEdges = (branches: HTMLLIElement[]) => {
-      const visible = branches.filter((branch) => !branch.hidden);
       branches.forEach((branch) => {
         delete branch.dataset.firstVisible;
         delete branch.dataset.lastVisible;
       });
-      if (visible.length > 0) {
-        visible[0].dataset.firstVisible = 'true';
-        visible[visible.length - 1].dataset.lastVisible = 'true';
+      if (branches.length > 0) {
+        branches[0].dataset.firstVisible = 'true';
+        branches[branches.length - 1].dataset.lastVisible = 'true';
       }
     };
-
-    const applyFilter = (selected: string) => {
-      filterBtns.forEach((btn) => {
-        btn.setAttribute('aria-pressed', btn.dataset.timelineFilter === selected ? 'true' : 'false');
-      });
-
-      items.forEach((item) => {
-        const branches = Array.from(item.querySelectorAll<HTMLLIElement>('[data-timeline-branch]'));
-        const branchList = item.querySelector<HTMLUListElement>('[data-timeline-branches]');
-        const row = item.querySelector<HTMLElement>('.timeline-row');
-
-        if (selected === 'all') {
-          item.hidden = false;
-          branches.forEach((branch) => {
-            branch.hidden = false;
-          });
-          syncBranchEdges(branches);
-          if (branchList) branchList.hidden = branches.length === 0;
-          row?.classList.add('is-visible');
-          return;
-        }
-
-        const stageMatches = item.dataset.category === selected;
-        let visibleBranches = 0;
-
-        branches.forEach((branch) => {
-          const match = branch.dataset.category === selected;
-          branch.hidden = !match;
-          if (match) visibleBranches++;
-        });
-
-        syncBranchEdges(branches);
-        const showStage = stageMatches || visibleBranches > 0;
-        item.hidden = !showStage;
-        if (branchList) branchList.hidden = visibleBranches === 0;
-        if (showStage) {
-          row?.classList.add('is-visible');
-        }
-      });
-
-      flushAndMeasure();
-      notifyLayoutChanged();
-    };
-
-    const revealTargetById = (id: string) => {
-      if (!id) return;
-      const target = document.getElementById(id);
-      if (!target || !wrap.contains(target)) return;
-      const stage = target.closest<HTMLLIElement>('[data-timeline-item]');
-      if (stage?.hidden) {
-        applyFilter('all');
-      }
-    };
-
-    filterBtns.forEach((btn) => {
-      btn.addEventListener(
-        'click',
-        () => {
-          const filter = btn.dataset.timelineFilter ?? 'all';
-          applyFilter(filter);
-        },
-        { signal },
-      );
-    });
 
     toggles.forEach((btn) => {
       const panelId = btn.getAttribute('aria-controls');
@@ -591,31 +492,7 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
     items.forEach((item) => {
       syncBranchEdges(Array.from(item.querySelectorAll<HTMLLIElement>('[data-timeline-branch]')));
     });
-    if (window.location.hash) {
-      revealTargetById(window.location.hash.slice(1));
-    }
     measureAndUpdate();
-
-    window.addEventListener(
-      'experience:reveal',
-      (event) => {
-        const customEvent = event as CustomEvent<{ id?: string }>;
-        if (customEvent.detail?.id) {
-          revealTargetById(customEvent.detail.id);
-        }
-      },
-      { signal },
-    );
-
-    window.addEventListener(
-      'hashchange',
-      () => {
-        if (window.location.hash) {
-          revealTargetById(window.location.hash.slice(1));
-        }
-      },
-      { signal },
-    );
 
     if (!reducedMotion) {
       window.addEventListener('scroll', scheduleScroll, { passive: true, signal });

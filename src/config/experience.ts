@@ -36,7 +36,7 @@ export interface ExperienceMilestone {
   details?: string;
   highlights?: readonly string[];
   tags?: readonly string[];
-  media?: readonly ExperienceMedia[];
+  media?: ExperienceMedia;
   href?: string;
 }
 
@@ -106,20 +106,12 @@ export const EXPERIENCE: readonly ExperienceStage[] = [
           'Documentación de convenciones de estilos y nomenclatura.',
         ],
         tags: ['TypeScript', 'HTML', 'CSS', 'Accesibilidad'],
-        media: [
-          {
-            type: 'image',
-            src: earthImg,
-            alt: 'Vista de referencia del entorno desarrollado en prácticas',
-            caption: 'Captura de entorno',
-          },
-          {
-            type: 'image',
-            src: earthImg,
-            alt: 'Segunda vista de prueba para documentación de interfaz',
-            caption: 'Documentación visual',
-          },
-        ],
+        media: {
+          type: 'image',
+          src: earthImg,
+          alt: 'Vista de referencia del entorno desarrollado en prácticas',
+          caption: 'Captura de entorno',
+        },
       },
       {
         id: 'servicio-social',
@@ -136,14 +128,12 @@ export const EXPERIENCE: readonly ExperienceStage[] = [
           'Creación de una guía breve para futuras entregas del equipo.',
         ],
         tags: ['Catálogo', 'JSON', 'Documentación'],
-        media: [
-          {
-            type: 'image',
-            src: earthImg,
-            alt: 'Registro fotográfico de ejemplo del archivo digitalizado',
-            caption: 'Muestra del catálogo',
-          },
-        ],
+        media: {
+          type: 'image',
+          src: earthImg,
+          alt: 'Registro fotográfico de ejemplo del archivo digitalizado',
+          caption: 'Muestra del catálogo',
+        },
       },
       {
         id: 'proyecto-alpha-uni',

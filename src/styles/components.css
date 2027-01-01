@@ -764,52 +764,7 @@ a.project-item:focus-visible .project-year {
 }
 
 .timeline-root {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(1.75rem, 3.5vw, 2.25rem);
-}
-
-.timeline-filters {
-  display: flex;
-  align-items: center;
-}
-
-.timeline-filter-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.5rem;
-  font-size: var(--text-sm);
-  color: var(--muted);
-}
-
-.timeline-filter-list li:not(:last-child)::after {
-  content: '·';
-  margin-left: 0.5rem;
-  opacity: 0.45;
-}
-
-.timeline-filter-btn {
-  padding: 0;
-  background: transparent;
-  border: none;
-  font: inherit;
-  color: var(--muted);
-  cursor: pointer;
-  transition: color var(--dur-fast) var(--ease-out);
-}
-
-.timeline-filter-btn:hover,
-.timeline-filter-btn:focus-visible {
-  color: var(--text);
-}
-
-.timeline-filter-btn[aria-pressed='true'] {
-  color: var(--text);
-  font-weight: 500;
-  text-decoration: underline;
-  text-underline-offset: 0.35rem;
-  text-decoration-thickness: 1px;
-  text-decoration-color: var(--line-strong);
+  display: block;
 }
 
 .timeline-wrap {
@@ -858,12 +813,6 @@ a.project-item:focus-visible .project-year {
   scroll-margin-top: var(--header-offset);
 }
 
-.timeline-item[hidden],
-.timeline-branch[hidden],
-.timeline-branches[hidden] {
-  display: none;
-}
-
 .timeline-node {
   position: absolute;
   left: calc(var(--timeline-pad) * -1);
@@ -876,7 +825,7 @@ a.project-item:focus-visible .project-year {
   box-shadow: 0 0 0 2px var(--bg);
   opacity: 1;
   transition:
-    opacity var(--dur-reveal) var(--ease-out),
+    opacity var(--dur-reveal) var(--ease-out) var(--reveal-delay, 0ms),
     border-color var(--dur-fast) var(--ease-out),
     background-color var(--dur-fast) var(--ease-out),
     transform var(--dur-fast) var(--ease-out);
@@ -1164,7 +1113,7 @@ a.project-item:focus-visible .project-year {
 }
 
 .timeline-branch-details {
-  padding: 0.65rem 4px 4px;
+  padding: 0.65rem 6px 6px;
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
@@ -1213,21 +1162,13 @@ a.project-item:focus-visible .project-year {
   opacity: 0.45;
 }
 
-.timeline-media-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  padding-top: 0.15rem;
+.timeline-media {
+  margin-top: 0.2rem;
+  width: min(100%, 420px);
 }
 
-.timeline-media-item {
-  width: clamp(118px, 24vw, 152px);
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
-.timeline-media-thumb {
+.timeline-media-btn {
+  position: relative;
   width: 100%;
   aspect-ratio: 16 / 10;
   border: 1px solid var(--line);
@@ -1236,20 +1177,56 @@ a.project-item:focus-visible .project-year {
   cursor: zoom-in;
 }
 
-.timeline-media-thumb .media-img {
-  opacity: 0.9;
-  transition: opacity var(--dur-fast) var(--ease-out);
+.timeline-media-img {
+  opacity: 0.92;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
 }
 
-.timeline-media-thumb:hover .media-img,
-.timeline-media-thumb:focus-visible .media-img {
+.timeline-media-overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1.5rem 0.75rem 0.6rem;
+  background: linear-gradient(to top, rgba(14, 14, 15, 0.78) 0%, transparent 100%);
+  color: var(--text);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+  pointer-events: none;
+}
+
+.timeline-media-btn:hover .timeline-media-img,
+.timeline-media-btn:focus-visible .timeline-media-img {
+  opacity: 1;
+  transform: scale(1.02);
+}
+
+.timeline-media-btn:hover .timeline-media-overlay,
+.timeline-media-btn:focus-visible .timeline-media-overlay {
   opacity: 1;
 }
 
 .timeline-media-caption {
   font-size: var(--text-xs);
-  color: var(--muted);
   line-height: 1.35;
+  color: var(--text);
+}
+
+.timeline-media-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--text);
+}
+
+@media (hover: none) {
+  .timeline-media-overlay {
+    opacity: 0.88;
+  }
 }
 
 .contact-actions {
@@ -1870,8 +1847,7 @@ a.project-item:focus-visible .project-year {
 }
 
 @media (max-width: 680px), (pointer: coarse) {
-  .hero-explore,
-  .timeline-filter-btn {
+  .hero-explore {
     min-height: 36px;
     display: inline-flex;
     align-items: center;
@@ -1946,13 +1922,13 @@ a.project-item:focus-visible .project-year {
   .lightbox-stage,
   .timeline-progress::after,
   .timeline-node,
-  .timeline-filter-btn,
   .timeline-branch-panel,
   .timeline-branch-indicator,
   .timeline-branch-indicator::before,
   .timeline-branch-indicator::after,
   .timeline-branch-link,
-  .timeline-media-thumb .media-img,
+  .timeline-media-img,
+  .timeline-media-overlay,
   .project-cover-img,
   .copy-toast,
   .footer-planet-bubble-inner,
@@ -1990,7 +1966,9 @@ a.project-item:focus-visible .project-year {
   .icon-btn:hover,
   .timeline-item[data-reached='true'] .timeline-node,
   .timeline-branch-link:hover .project-arrow,
-  .timeline-branch-link:focus-visible .project-arrow {
+  .timeline-branch-link:focus-visible .project-arrow,
+  .timeline-media-btn:hover .timeline-media-img,
+  .timeline-media-btn:focus-visible .timeline-media-img {
     transform: none;
   }
 }
