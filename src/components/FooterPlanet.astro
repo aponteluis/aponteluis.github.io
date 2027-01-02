@@ -177,9 +177,11 @@ const locationLabel = LOCATION.label;
       syncBubbleClock();
     };
 
-    let inView = true;
+    let inView = !('IntersectionObserver' in window) || reducedMotion;
     let rafId: number | null = null;
     let lastTime = performance.now();
+    let touchPending = false;
+    let touchVertical = false;
 
     const isOverMarker = (clientX: number, clientY: number) => {
       if (!markerPos) return false;
@@ -447,14 +449,21 @@ const locationLabel = LOCATION.label;
         downX = event.clientX;
         downY = event.clientY;
         moved = false;
-
-        if (reducedMotion) return;
-        isDragging = true;
-        root.dataset.dragging = 'true';
-        root.dataset.overMarker = 'false';
         lastPointerX = event.clientX;
         lastPointerY = event.clientY;
-        root.setPointerCapture(event.pointerId);
+
+        if (reducedMotion) return;
+        if (event.pointerType === 'mouse') {
+          isDragging = true;
+          touchPending = false;
+          touchVertical = false;
+          root.dataset.dragging = 'true';
+          root.dataset.overMarker = 'false';
+          root.setPointerCapture(event.pointerId);
+        } else {
+          touchPending = true;
+          touchVertical = false;
+        }
       },
       { signal },
     );
@@ -478,7 +487,31 @@ const locationLabel = LOCATION.label;
           return;
         }
 
-        root.dataset.overMarker = isOverMarker(event.clientX, event.clientY) ? 'true' : 'false';
+        if (touchPending && !touchVertical) {
+          const totalDx = event.clientX - downX;
+          const totalDy = event.clientY - downY;
+          if (Math.hypot(totalDx, totalDy) > 6) {
+            if (Math.abs(totalDx) > Math.abs(totalDy)) {
+              touchPending = false;
+              isDragging = true;
+              moved = true;
+              root.dataset.dragging = 'true';
+              root.dataset.overMarker = 'false';
+              lastPointerX = event.clientX;
+              lastPointerY = event.clientY;
+              root.setPointerCapture(event.pointerId);
+            } else {
+              touchPending = false;
+              touchVertical = true;
+              moved = true;
+            }
+          }
+          return;
+        }
+
+        if (event.pointerType === 'mouse') {
+          root.dataset.overMarker = isOverMarker(event.clientX, event.clientY) ? 'true' : 'false';
+        }
       },
       { signal },
     );
@@ -488,6 +521,8 @@ const locationLabel = LOCATION.label;
       (event) => {
         const wasDragging = isDragging;
         isDragging = false;
+        touchPending = false;
+        touchVertical = false;
         root.dataset.dragging = 'false';
         if (wasDragging && root.hasPointerCapture(event.pointerId)) {
           root.releasePointerCapture(event.pointerId);
@@ -510,6 +545,8 @@ const locationLabel = LOCATION.label;
       'pointercancel',
       () => {
         isDragging = false;
+        touchPending = false;
+        touchVertical = false;
         root.dataset.dragging = 'false';
       },
       { signal },
@@ -592,7 +629,9 @@ const locationLabel = LOCATION.label;
     );
 
     resize();
-    startLoop();
+    if (!viewObserver) {
+      startLoop();
+    }
 
     cleanupPlanet = () => {
       savedLon = lon;

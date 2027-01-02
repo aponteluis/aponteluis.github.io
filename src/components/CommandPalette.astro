@@ -5,6 +5,8 @@ import { ORBIT_ITEMS, getTopicHref } from '../config/orbit';
 import { SITE } from '../config/site';
 
 const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
+let optionCounter = 0;
+const nextOptionId = () => `cmd-option-${optionCounter++}`;
 ---
 
 <dialog class="cmd-dialog" data-cmd-dialog aria-label="Navegación rápida">
@@ -28,6 +30,11 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
         type="text"
         class="cmd-input"
         data-cmd-input
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="false"
+        aria-controls="cmd-results-list"
+        aria-label="Buscar sección, tema o acción"
         placeholder="Ir a una sección, tema o acción..."
         autocomplete="off"
         spellcheck="false"
@@ -36,14 +43,22 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
     </div>
 
     <div class="cmd-results" data-cmd-results>
-      <div class="cmd-group" data-cmd-group>
-        <p class="cmd-group-label">Secciones</p>
-        <ul class="cmd-list">
+      <div
+        id="cmd-results-list"
+        role="listbox"
+        aria-label="Resultados de navegación"
+      >
+      <div class="cmd-group" data-cmd-group role="group" aria-labelledby="cmd-group-secciones">
+        <p id="cmd-group-secciones" class="cmd-group-label">Secciones</p>
+        <ul class="cmd-list" role="presentation">
           {HOME_SECTIONS.map((entry) => (
-            <li>
+            <li role="presentation">
               <a
+                id={nextOptionId()}
                 href={entry.href}
                 class="cmd-item"
+                role="option"
+                aria-selected="false"
                 data-cmd-item
                 data-cmd-keywords={`${entry.label} ${entry.hint} ${entry.keywords}`}
               >
@@ -55,14 +70,17 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
         </ul>
       </div>
 
-      <div class="cmd-group" data-cmd-group>
-        <p class="cmd-group-label">Temas</p>
-        <ul class="cmd-list">
+      <div class="cmd-group" data-cmd-group role="group" aria-labelledby="cmd-group-temas">
+        <p id="cmd-group-temas" class="cmd-group-label">Temas</p>
+        <ul class="cmd-list" role="presentation">
           {ORBIT_ITEMS.map((item) => (
-            <li>
+            <li role="presentation">
               <a
+                id={nextOptionId()}
                 href={getTopicHref(item.slug)}
                 class="cmd-item"
+                role="option"
+                aria-selected="false"
                 data-cmd-item
                 data-cmd-keywords={`${item.label} ${item.slug} ${item.description}`}
               >
@@ -87,9 +105,9 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
         </ul>
       </div>
 
-      <div class="cmd-group" data-cmd-group>
-        <p class="cmd-group-label">Experiencia</p>
-        <ul class="cmd-list">
+      <div class="cmd-group" data-cmd-group role="group" aria-labelledby="cmd-group-experiencia">
+        <p id="cmd-group-experiencia" class="cmd-group-label">Experiencia</p>
+        <ul class="cmd-list" role="presentation">
           {EXPERIENCE.map((stage) => {
             const milestoneKeywords = (stage.milestones ?? [])
               .map((milestone) =>
@@ -105,10 +123,13 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
               .join(' ');
             const keywords = `${stage.role} ${stage.org} ${stage.category} ${EXPERIENCE_CATEGORY_LABELS[stage.category]} ${stage.period} ${milestoneKeywords} experiencia`;
             return (
-              <li>
+              <li role="presentation">
                 <a
+                  id={nextOptionId()}
                   href={`/#exp-${stage.id}`}
                   class="cmd-item"
+                  role="option"
+                  aria-selected="false"
                   data-cmd-item
                   data-cmd-keywords={keywords}
                 >
@@ -121,14 +142,17 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
         </ul>
       </div>
 
-      <div class="cmd-group" data-cmd-group>
-        <p class="cmd-group-label">Proyectos</p>
-        <ul class="cmd-list">
+      <div class="cmd-group" data-cmd-group role="group" aria-labelledby="cmd-group-proyectos">
+        <p id="cmd-group-proyectos" class="cmd-group-label">Proyectos</p>
+        <ul class="cmd-list" role="presentation">
           {PROJECTS.map((project) => (
-            <li>
+            <li role="presentation">
               <a
+                id={nextOptionId()}
                 href={getProjectHref(project)}
                 class="cmd-item"
+                role="option"
+                aria-selected="false"
                 data-cmd-item
                 data-cmd-keywords={`${project.title} ${project.year} ${project.tags.join(' ')} proyecto`}
               >
@@ -140,13 +164,16 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
         </ul>
       </div>
 
-      <div class="cmd-group" data-cmd-group>
-        <p class="cmd-group-label">Acciones</p>
-        <ul class="cmd-list">
-          <li>
+      <div class="cmd-group" data-cmd-group role="group" aria-labelledby="cmd-group-acciones">
+        <p id="cmd-group-acciones" class="cmd-group-label">Acciones</p>
+        <ul class="cmd-list" role="presentation">
+          <li role="presentation">
             <button
+              id={nextOptionId()}
               type="button"
               class="cmd-item"
+              role="option"
+              aria-selected="false"
               data-cmd-item
               data-cmd-copy={SITE.email}
               data-cmd-keywords={`copiar correo email mail contacto ${SITE.email}`}
@@ -156,10 +183,13 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
             </button>
           </li>
           {SITE.cvUrl && (
-            <li>
+            <li role="presentation">
               <a
+                id={nextOptionId()}
                 href={SITE.cvUrl}
                 class="cmd-item"
+                role="option"
+                aria-selected="false"
                 data-cmd-item
                 data-cmd-keywords="cv curriculum resume pdf ver cv"
                 target="_blank"
@@ -171,10 +201,13 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
             </li>
           )}
           {EXTERNAL_SOCIALS.map((social) => (
-            <li>
+            <li role="presentation">
               <a
+                id={nextOptionId()}
                 href={social.href}
                 class="cmd-item"
+                role="option"
+                aria-selected="false"
                 data-cmd-item
                 data-cmd-keywords={`${social.label} redes social perfil`}
                 target="_blank"
@@ -187,14 +220,16 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
           ))}
         </ul>
       </div>
+      </div>
 
-      <p class="cmd-empty" data-cmd-empty hidden>Sin resultados</p>
+      <p class="cmd-empty" data-cmd-empty role="status" aria-live="polite" hidden>Sin resultados</p>
     </div>
 
     <div class="cmd-foot" aria-hidden="true">
       <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> navegar</span>
       <span><kbd class="kbd">Enter</kbd> abrir</span>
     </div>
+    <span class="sr-only" role="status" aria-live="polite" data-cmd-live></span>
   </div>
 </dialog>
 
@@ -217,6 +252,7 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
     const dialog = document.querySelector<HTMLDialogElement>('[data-cmd-dialog]');
     const input = dialog?.querySelector<HTMLInputElement>('[data-cmd-input]');
     const emptyEl = dialog?.querySelector<HTMLElement>('[data-cmd-empty]');
+    const liveEl = dialog?.querySelector<HTMLElement>('[data-cmd-live]');
     if (!dialog || !input || !emptyEl) return;
 
     const groups = Array.from(dialog.querySelectorAll<HTMLElement>('[data-cmd-group]'));
@@ -246,6 +282,9 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
         copyHintEl = null;
         copyOriginalText = '';
       }
+      if (liveEl) {
+        liveEl.textContent = '';
+      }
     };
 
     const focusInputIfDesktop = () => {
@@ -255,12 +294,18 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
     const syncSelection = (shouldScroll = false) => {
       if (activeItem) {
         activeItem.dataset.selected = 'false';
+        activeItem.setAttribute('aria-selected', 'false');
         activeItem = null;
       }
-      if (visibleItems.length === 0) return;
+      if (visibleItems.length === 0) {
+        input.removeAttribute('aria-activedescendant');
+        return;
+      }
       selectedIndex = ((selectedIndex % visibleItems.length) + visibleItems.length) % visibleItems.length;
       activeItem = visibleItems[selectedIndex];
       activeItem.dataset.selected = 'true';
+      activeItem.setAttribute('aria-selected', 'true');
+      input.setAttribute('aria-activedescendant', activeItem.id);
       if (shouldScroll) {
         activeItem.scrollIntoView({ block: 'nearest' });
       }
@@ -301,6 +346,8 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
       clearCopyTimer();
       delete dialog.dataset.closing;
       delete document.documentElement.dataset.cmdOpen;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
       if (dialog.open) dialog.close();
     };
 
@@ -321,6 +368,8 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
       if (dialog.open && dialog.dataset.closing === 'true') {
         delete dialog.dataset.closing;
         document.documentElement.dataset.cmdOpen = 'true';
+        input.setAttribute('aria-expanded', 'true');
+        syncSelection(false);
         focusInputIfDesktop();
         return;
       }
@@ -329,6 +378,7 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
       input.value = '';
       filterItems('');
       document.documentElement.dataset.cmdOpen = 'true';
+      input.setAttribute('aria-expanded', 'true');
       dialog.showModal();
       focusInputIfDesktop();
     };
@@ -362,6 +412,8 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
         }
         delete dialog.dataset.closing;
         delete document.documentElement.dataset.cmdOpen;
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
       },
       { signal },
     );
@@ -427,6 +479,18 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
       );
 
       item.addEventListener(
+        'focus',
+        () => {
+          const idx = visibleItems.indexOf(item);
+          if (idx !== -1 && idx !== selectedIndex) {
+            selectedIndex = idx;
+            syncSelection(false);
+          }
+        },
+        { signal },
+      );
+
+      item.addEventListener(
         'click',
         async (event) => {
           const copyValue = item.dataset.cmdCopy;
@@ -440,6 +504,7 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
             try {
               await navigator.clipboard.writeText(copyValue);
               if (hint) hint.textContent = 'Copiado';
+              if (liveEl) liveEl.textContent = 'Correo copiado';
             } catch {
               if (hint) hint.textContent = copyValue;
             }
@@ -460,12 +525,17 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
             if (samePage && (!url.hash || url.hash === '#inicio')) {
               event.preventDefault();
               closePalette(true);
+              if (document.activeElement instanceof HTMLElement) {
+                document.activeElement.blur();
+              }
               if (window.location.hash) {
                 history.replaceState(null, '', url.pathname + url.search);
               }
-              window.scrollTo({
-                top: 0,
-                behavior: reducedMotion ? 'auto' : 'smooth',
+              requestAnimationFrame(() => {
+                window.scrollTo({
+                  top: 0,
+                  behavior: reducedMotion ? 'auto' : 'smooth',
+                });
               });
               return;
             }
@@ -473,10 +543,15 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
             if (samePage && url.hash) {
               event.preventDefault();
               closePalette(true);
+              if (document.activeElement instanceof HTMLElement) {
+                document.activeElement.blur();
+              }
               const targetId = url.hash.slice(1);
               history.pushState(null, '', url.hash);
-              document.getElementById(targetId)?.scrollIntoView({
-                behavior: reducedMotion ? 'auto' : 'smooth',
+              requestAnimationFrame(() => {
+                document.getElementById(targetId)?.scrollIntoView({
+                  behavior: reducedMotion ? 'auto' : 'smooth',
+                });
               });
               return;
             }

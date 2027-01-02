@@ -12,7 +12,12 @@ const assertUnique = (values: readonly string[], label: string) => {
   }
 };
 
+let validated = false;
+
 export const validateConfig = () => {
+  if (validated) return;
+  validated = true;
+
   assertUnique(
     ORBIT_ITEMS.map((item) => item.slug),
     'ORBIT_ITEMS slug',

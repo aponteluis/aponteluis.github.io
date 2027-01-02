@@ -98,6 +98,8 @@
       delete dialog.dataset.closing;
       delete document.documentElement.dataset.lightboxOpen;
       if (dialog.open) dialog.close();
+      imgEl.removeAttribute('src');
+      imgEl.alt = '';
     };
 
     const openAt = (trigger: HTMLElement) => {

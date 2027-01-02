@@ -171,8 +171,8 @@ const itemsJson = safeJson(
 
       if (stageW < 640) {
         tiltDeg = -9;
-        rx = Math.min(Math.max(stageW * 0.42, 128), 245);
-        ry = Math.min(Math.max(coreH * 0.36, 200), 255);
+        rx = Math.min(Math.max(stageW * 0.43, 136), 245);
+        ry = Math.min(Math.max(coreH * 0.36, 215), 270);
         parallaxX = 2;
         parallaxY = 1.5;
       } else if (stageW < 1024) {
@@ -214,10 +214,11 @@ const itemsJson = safeJson(
         const scale = isFocused ? Math.max(baseScale, 1) * 1.12 : baseScale;
         const opacity = isFocused ? 1 : 0.22 + norm * 0.72;
 
+        const isNarrow = stageW < 640;
         const el = nodes[i];
         el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
         el.style.opacity = opacity.toFixed(3);
-        el.style.zIndex = isFocused ? '4' : depth >= 0 ? '3' : '1';
+        el.style.zIndex = isFocused ? '4' : !isNarrow && depth >= 0 ? '3' : '1';
       }
 
       if (activeIndex !== null && !isDeparting) {

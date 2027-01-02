@@ -81,7 +81,8 @@ button:focus-visible,
 html.intro-lock .brand,
 html.intro-lock .cmd-trigger,
 html.intro-lock .scroll-rail,
-html.intro-lock .saturn-trigger {
+html.intro-lock .saturn-trigger,
+html.intro-lock .hero > * {
   pointer-events: none;
 }
 
@@ -95,7 +96,7 @@ html.intro-lock .saturn-trigger {
   height: clamp(18px, 0.7vw + 15px, 24px);
   opacity: 0;
   animation: fade-in var(--dur-intro) var(--ease-intro) both;
-  animation-delay: 2.05s;
+  animation-delay: 0.64s;
 }
 
 .saturn-popup {
@@ -175,12 +176,6 @@ html.intro-lock .saturn-trigger {
   line-height: 1.1;
 }
 
-.hero-lead {
-  margin-top: 0.6rem;
-  font-size: var(--hero-lead);
-  color: var(--muted);
-}
-
 .hero-desc {
   margin-top: 1.25rem;
   max-width: 46ch;
@@ -238,7 +233,7 @@ html.intro-lock .saturn-trigger {
 .is-home .cmd-trigger {
   opacity: 0;
   animation: fade-in var(--dur-intro) var(--ease-intro) both;
-  animation-delay: 2.05s;
+  animation-delay: 0.64s;
 }
 
 html.intro-done .brand,
@@ -440,11 +435,11 @@ html[data-topic-nav='prev']::view-transition-new(site-main) {
   animation: 360ms var(--ease-out) 50ms both vt-nav-prev-in;
 }
 
-.hero > [data-intro-step='1'] { animation-delay: 0.45s; }
-.hero > [data-intro-step='2'] { animation-delay: 0.85s; }
-.hero > [data-intro-step='3'] { animation-delay: 1.25s; }
-.hero > [data-intro-step='4'] { animation-delay: 1.65s; }
-.hero > [data-intro-step='5'] { animation-delay: 2.05s; }
+.hero > [data-intro-step='1'] { animation-delay: 0.08s; }
+.hero > [data-intro-step='2'] { animation-delay: 0.22s; }
+.hero > [data-intro-step='3'] { animation-delay: 0.36s; }
+.hero > [data-intro-step='4'] { animation-delay: 0.50s; }
+.hero > [data-intro-step='5'] { animation-delay: 0.64s; }
 
 .section-header {
   max-width: 54ch;
@@ -861,16 +856,16 @@ a.project-item:focus-visible .project-year {
   pointer-events: none;
 }
 
-.timeline-branch[data-first-visible='true']::after {
+.timeline-branch:first-child::after {
   top: -6px;
 }
 
-.timeline-branch[data-last-visible='true']::after {
+.timeline-branch:last-child::after {
   bottom: auto;
   height: 12px;
 }
 
-.timeline-branch[data-first-visible='true'][data-last-visible='true']::after {
+.timeline-branch:first-child:last-child::after {
   height: 18px;
 }
 
@@ -1792,6 +1787,13 @@ a.project-item:focus-visible .project-year {
   .profile-media {
     width: min(220px, 70%);
     margin-inline: auto;
+  }
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .saturn-trigger {
+    min-width: 40px;
+    min-height: 40px;
   }
 }
 

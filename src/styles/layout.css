@@ -89,14 +89,14 @@ body {
 }
 
 .is-home .section {
-  min-height: calc(100dvh - var(--header-offset));
+  min-height: min(calc(100dvh - var(--header-offset)), 820px);
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
 
 .is-home .section:last-child {
-  min-height: calc(100dvh - var(--header-offset) - var(--footer-height));
+  min-height: min(calc(100dvh - var(--header-offset) - var(--footer-height)), 620px);
   padding-top: calc(var(--space-section) + var(--footer-height) * 0.1);
   padding-bottom: clamp(1.5rem, 3vw, 2.5rem);
 }

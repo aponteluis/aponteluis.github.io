@@ -47,7 +47,7 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
 
                 {hasMilestones && (
                   <ul class="timeline-branches" data-timeline-branches>
-                    {stage.milestones!.map((milestone, mIndex) => {
+                    {stage.milestones!.map((milestone) => {
                       const milestoneMeta = [
                         milestone.period,
                         milestone.duration,
@@ -62,15 +62,11 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
                       const hasExtended = hasDetails || hasHighlights || hasTags || hasMedia;
                       const panelId = `milestone-panel-${stage.id}-${milestone.id}`;
                       const external = isExternalHref(milestone.href);
-                      const isFirst = mIndex === 0;
-                      const isLast = mIndex === stage.milestones!.length - 1;
 
                       return (
                         <li
                           class="timeline-branch"
                           data-timeline-branch
-                          data-first-visible={isFirst ? 'true' : undefined}
-                          data-last-visible={isLast ? 'true' : undefined}
                         >
                           <span class="timeline-branch-node" aria-hidden="true"></span>
                           <div class="timeline-branch-body">
@@ -403,17 +399,6 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
       }
     };
 
-    const syncBranchEdges = (branches: HTMLLIElement[]) => {
-      branches.forEach((branch) => {
-        delete branch.dataset.firstVisible;
-        delete branch.dataset.lastVisible;
-      });
-      if (branches.length > 0) {
-        branches[0].dataset.firstVisible = 'true';
-        branches[branches.length - 1].dataset.lastVisible = 'true';
-      }
-    };
-
     toggles.forEach((btn) => {
       const panelId = btn.getAttribute('aria-controls');
       const panel = panelId ? document.getElementById(panelId) : null;
@@ -466,9 +451,6 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
     });
     resizeObserver.observe(wrap);
 
-    items.forEach((item) => {
-      syncBranchEdges(Array.from(item.querySelectorAll<HTMLLIElement>('[data-timeline-branch]')));
-    });
     measureAndUpdate();
 
     if (!reducedMotion) {

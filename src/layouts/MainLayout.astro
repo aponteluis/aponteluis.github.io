@@ -105,10 +105,10 @@ const topicSlugsJson = safeJson(ORBIT_ITEMS.map((entry) => entry.slug));
         const hasHash = Boolean(window.location.hash);
 
         if ('scrollRestoration' in history) {
-          history.scrollRestoration = 'manual';
+          history.scrollRestoration = isHome ? 'manual' : 'auto';
         }
 
-        if (isReload && !hasHash) {
+        if (isHome && isReload && !hasHash) {
           const resetScroll = () => window.scrollTo({ top: 0, behavior: 'instant' });
           resetScroll();
           window.addEventListener('DOMContentLoaded', resetScroll, { once: true });
@@ -130,7 +130,7 @@ const topicSlugsJson = safeJson(ORBIT_ITEMS.map((entry) => entry.slug));
           window.sessionStorage.setItem(INTRO_KEY, '1');
         } catch {}
 
-        window.scrollTo(0, 0);
+        window.scrollTo({ top: 0, behavior: 'instant' });
         root.classList.remove('intro-done');
         root.classList.add('intro-lock');
       })();
@@ -234,6 +234,10 @@ const topicSlugsJson = safeJson(ORBIT_ITEMS.map((entry) => entry.slug));
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         let unlockTimer: number | null = null;
 
+        if ('scrollRestoration' in history) {
+          history.scrollRestoration = root.classList.contains('is-home') ? 'manual' : 'auto';
+        }
+
         const copyTimers = new WeakMap<HTMLElement, number>();
         document.querySelectorAll<HTMLAnchorElement>('[data-copy-email]').forEach((link) => {
           link.addEventListener(
@@ -264,21 +268,43 @@ const topicSlugsJson = safeJson(ORBIT_ITEMS.map((entry) => entry.slug));
           );
         });
 
+        let introController: AbortController | null = null;
+
         const unlockScroll = () => {
+          if (!root.classList.contains('intro-lock') && root.classList.contains('intro-done')) {
+            return;
+          }
           root.classList.remove('intro-lock');
           root.classList.add('intro-done');
           if (unlockTimer !== null) {
             window.clearTimeout(unlockTimer);
             unlockTimer = null;
           }
+          introController?.abort();
+          introController = null;
         };
 
         if (root.classList.contains('intro-lock')) {
+          introController = new AbortController();
+          const introSignal = introController.signal;
           const lastIntroEl = document.querySelector<HTMLElement>('.hero [data-intro-last], .hero > :last-child');
           if (lastIntroEl) {
-            lastIntroEl.addEventListener('animationend', unlockScroll, { once: true, signal });
+            const anims = typeof lastIntroEl.getAnimations === 'function' ? lastIntroEl.getAnimations() : [];
+            if (anims.length > 0 && anims.every((a) => a.playState === 'finished')) {
+              unlockScroll();
+            } else {
+              lastIntroEl.addEventListener(
+                'animationend',
+                (event) => {
+                  if (event.target === lastIntroEl) unlockScroll();
+                },
+                { signal: introSignal },
+              );
+            }
           }
-          unlockTimer = window.setTimeout(unlockScroll, 3100);
+          if (root.classList.contains('intro-lock')) {
+            unlockTimer = window.setTimeout(unlockScroll, 1750);
+          }
         }
 
         const homeTrigger = document.querySelector<HTMLButtonElement>('[data-scroll-top]');
@@ -316,6 +342,8 @@ const topicSlugsJson = safeJson(ORBIT_ITEMS.map((entry) => entry.slug));
 
         cleanupLayout = () => {
           controller.abort();
+          introController?.abort();
+          introController = null;
           revealObserver?.disconnect();
           if (unlockTimer !== null) {
             window.clearTimeout(unlockTimer);
