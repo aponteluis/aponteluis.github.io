@@ -1,7 +1,7 @@
 ---
-import { HOME_SECTIONS, PROJECTS } from '../config/home';
+import { HOME_SECTIONS, PROJECTS, getProjectHref } from '../config/home';
 import { EXPERIENCE, EXPERIENCE_CATEGORY_LABELS } from '../config/experience';
-import { ORBIT_ITEMS } from '../config/orbit';
+import { ORBIT_ITEMS, getTopicHref } from '../config/orbit';
 import { SITE } from '../config/site';
 
 const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
@@ -61,7 +61,7 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
           {ORBIT_ITEMS.map((item) => (
             <li>
               <a
-                href={item.href}
+                href={getTopicHref(item.slug)}
                 class="cmd-item"
                 data-cmd-item
                 data-cmd-keywords={`${item.label} ${item.slug} ${item.description}`}
@@ -80,7 +80,7 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
                   />
                   <span class="cmd-item-label">{item.label}</span>
                 </span>
-                <span class="cmd-item-hint">{item.href}</span>
+                <span class="cmd-item-hint">/{item.slug}</span>
               </a>
             </li>
           ))}
@@ -127,7 +127,7 @@ const EXTERNAL_SOCIALS = SITE.socials.filter((item) => item.icon !== 'mail');
           {PROJECTS.map((project) => (
             <li>
               <a
-                href={project.href ?? `/proyectos/${project.slug}`}
+                href={getProjectHref(project)}
                 class="cmd-item"
                 data-cmd-item
                 data-cmd-keywords={`${project.title} ${project.year} ${project.tags.join(' ')} proyecto`}

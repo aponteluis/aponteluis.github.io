@@ -1,11 +1,10 @@
 ---
 import MainLayout from '../../layouts/MainLayout.astro';
 import SectionHeader from '../../components/SectionHeader.astro';
-import MediaFrame from '../../components/MediaFrame.astro';
+import LightboxFrame from '../../components/LightboxFrame.astro';
 import CornerArrow from '../../components/CornerArrow.astro';
 import { SITE } from '../../config/site';
 import { PROJECTS, type ProjectItem } from '../../config/home';
-import { getMediaSrc } from '../../scripts/media';
 
 export function getStaticPaths() {
   return PROJECTS.map((project) => ({
@@ -20,14 +19,7 @@ interface Props {
 
 const { project } = Astro.props;
 const hasLinks = Boolean(project.links?.demo || project.links?.repo);
-const gallery = project.gallery
-  ? await Promise.all(
-      project.gallery.map(async (media) => ({
-        ...media,
-        lightboxSrc: await getMediaSrc(media.src),
-      })),
-    )
-  : [];
+const gallery = project.gallery ?? [];
 ---
 
 <MainLayout
@@ -114,37 +106,30 @@ const gallery = project.gallery
       <div class="container">
         <SectionHeader title="Galería" />
         <div class="gallery-grid">
-          {gallery.map((media, index) => {
-            const mediaUrl = media.lightboxSrc;
-            return (
-              <figure
-                class:list={[
-                  'gallery-item',
-                  index === 0 && 'gallery-item--featured',
-                  'reveal',
-                  `reveal-delay-${Math.min(index + 1, 4)}`,
-                ]}
-              >
-                <div
-                  class="topic-frame"
-                  data-lightbox-src={mediaUrl}
-                  data-lightbox-title={mediaUrl ? media.caption ?? project.title : undefined}
-                  data-lightbox-meta={mediaUrl ? project.year : undefined}
-                  data-lightbox-alt={mediaUrl ? media.alt : undefined}
-                  role={mediaUrl ? 'button' : undefined}
-                  tabindex={mediaUrl ? '0' : undefined}
-                  aria-label={mediaUrl ? `Ver ${media.caption ?? media.alt}` : undefined}
-                >
-                  <MediaFrame src={media.src} alt={media.alt} />
-                </div>
-                {media.caption && (
-                  <figcaption class="gallery-caption">
-                    <span class="gallery-title">{media.caption}</span>
-                  </figcaption>
-                )}
-              </figure>
-            );
-          })}
+          {gallery.map((media, index) => (
+            <figure
+              class:list={[
+                'gallery-item',
+                index === 0 && 'gallery-item--featured',
+                'reveal',
+                `reveal-delay-${Math.min(index + 1, 4)}`,
+              ]}
+            >
+              <LightboxFrame
+                src={media.src}
+                alt={media.alt}
+                title={media.caption ?? project.title}
+                meta={project.year}
+                ariaLabel={`Ver ${media.caption ?? media.alt}`}
+                class="topic-frame"
+              />
+              {media.caption && (
+                <figcaption class="gallery-caption">
+                  <span class="gallery-title">{media.caption}</span>
+                </figcaption>
+              )}
+            </figure>
+          ))}
         </div>
       </div>
     </section>

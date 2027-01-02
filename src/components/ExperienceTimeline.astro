@@ -1,11 +1,10 @@
 ---
 import CornerArrow from './CornerArrow.astro';
-import MediaFrame from './MediaFrame.astro';
+import LightboxFrame from './LightboxFrame.astro';
 import {
   EXPERIENCE_CATEGORY_LABELS,
   type ExperienceStage,
 } from '../config/experience';
-import { getMediaSrc } from '../scripts/media';
 
 interface Props {
   items: readonly ExperienceStage[];
@@ -13,33 +12,14 @@ interface Props {
 
 const { items } = Astro.props;
 
-const resolvedItems = await Promise.all(
-  items.map(async (stage) => ({
-    ...stage,
-    milestones: stage.milestones
-      ? await Promise.all(
-          stage.milestones.map(async (milestone) => ({
-            ...milestone,
-            media: milestone.media
-              ? {
-                  ...milestone.media,
-                  lightboxSrc: await getMediaSrc(milestone.media.src),
-                }
-              : undefined,
-          })),
-        )
-      : undefined,
-  })),
-);
-
 const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(href));
 ---
 
 <div class="timeline-root" data-timeline>
   <div class="timeline-wrap" data-timeline-wrap>
-    <div class="timeline-progress" data-timeline-progress data-visible={resolvedItems.length > 1 ? 'true' : 'false'} aria-hidden="true"></div>
+    <div class="timeline-progress" data-timeline-progress data-visible={items.length > 1 ? 'true' : 'false'} aria-hidden="true"></div>
     <ol class="timeline" data-timeline-list>
-      {resolvedItems.map((stage, index) => {
+      {items.map((stage, index) => {
         const delayClass = `reveal-delay-${Math.min(index + 1, 4)}`;
         const stageMeta = [stage.duration, EXPERIENCE_CATEGORY_LABELS[stage.category]]
           .filter(Boolean)
@@ -172,7 +152,6 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
 
                                     {milestone.media && (() => {
                                       const mediaItem = milestone.media;
-                                      const mediaUrl = mediaItem.lightboxSrc;
                                       const lbMeta = [
                                         milestone.period,
                                         milestone.org ?? stage.org,
@@ -182,17 +161,15 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
 
                                       return (
                                         <figure class="timeline-media">
-                                          <div
+                                          <LightboxFrame
+                                            src={mediaItem.src}
+                                            alt={mediaItem.alt}
+                                            title={mediaItem.caption ?? milestone.title}
+                                            meta={lbMeta}
+                                            ariaLabel={`Ampliar ${mediaItem.caption ?? mediaItem.alt}`}
                                             class="timeline-media-btn"
-                                            data-lightbox-src={mediaUrl}
-                                            data-lightbox-title={mediaUrl ? mediaItem.caption ?? milestone.title : undefined}
-                                            data-lightbox-meta={mediaUrl ? lbMeta : undefined}
-                                            data-lightbox-alt={mediaUrl ? mediaItem.alt : undefined}
-                                            role={mediaUrl ? 'button' : undefined}
-                                            tabindex={mediaUrl ? '0' : undefined}
-                                            aria-label={mediaUrl ? `Ampliar ${mediaItem.caption ?? mediaItem.alt}` : undefined}
+                                            imgClass="timeline-media-img"
                                           >
-                                            <MediaFrame src={mediaItem.src} alt={mediaItem.alt} class="timeline-media-img" />
                                             <span class="timeline-media-overlay" aria-hidden="true">
                                               <span class="timeline-media-caption">
                                                 {mediaItem.caption ?? ''}
@@ -213,7 +190,7 @@ const isExternalHref = (href?: string) => Boolean(href && /^https?:\/\//.test(hr
                                                 <path d="M3 21l7-7" />
                                               </svg>
                                             </span>
-                                          </div>
+                                          </LightboxFrame>
                                         </figure>
                                       );
                                     })()}

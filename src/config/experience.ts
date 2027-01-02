@@ -150,7 +150,7 @@ export const EXPERIENCE: readonly ExperienceStage[] = [
           'Enlace directo con la ficha técnica dentro del portafolio.',
         ],
         tags: ['Astro', 'Arquitectura', 'UI'],
-        href: '/proyectos/proyecto-alpha',
+        href: '/proyectos/proyecto-alpha/',
       },
     ],
   },

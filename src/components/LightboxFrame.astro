@@ -1,0 +1,46 @@
+---
+import MediaFrame from './MediaFrame.astro';
+import { getMediaSrc, type MediaSource } from '../scripts/media';
+
+interface Props {
+  src?: MediaSource;
+  alt: string;
+  title?: string;
+  meta?: string;
+  ariaLabel?: string;
+  class?: string;
+  imgClass?: string;
+  enabled?: boolean;
+}
+
+const {
+  src,
+  alt,
+  title,
+  meta,
+  ariaLabel,
+  class: className,
+  imgClass,
+  enabled = true,
+} = Astro.props;
+
+const mediaUrl = enabled ? await getMediaSrc(src) : undefined;
+const isInteractive = Boolean(enabled && mediaUrl);
+const resolvedAriaLabel = isInteractive
+  ? ariaLabel ?? `Ver ${title ?? alt}`
+  : undefined;
+---
+
+<div
+  class={className}
+  data-lightbox-src={isInteractive ? mediaUrl : undefined}
+  data-lightbox-title={isInteractive ? title : undefined}
+  data-lightbox-meta={isInteractive ? meta : undefined}
+  data-lightbox-alt={isInteractive ? alt : undefined}
+  role={isInteractive ? 'button' : undefined}
+  tabindex={isInteractive ? '0' : undefined}
+  aria-label={resolvedAriaLabel}
+>
+  <MediaFrame src={src} alt={alt} class={imgClass} />
+  {isInteractive && <slot />}
+</div>

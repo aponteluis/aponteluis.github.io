@@ -1,7 +1,8 @@
 ---
-import { ORBIT_ITEMS } from '../config/orbit';
+import { ORBIT_ITEMS, getTopicHref } from '../config/orbit';
+import { safeJson } from '../scripts/json';
 
-const itemsJson = JSON.stringify(
+const itemsJson = safeJson(
   ORBIT_ITEMS.map(({ label, description }) => ({ label, description })),
 );
 ---
@@ -11,10 +12,11 @@ const itemsJson = JSON.stringify(
     {ORBIT_ITEMS.map((item, index) => (
       <li class="saturn-node" data-saturn-node>
         <a
-          href={item.href}
+          href={getTopicHref(item.slug)}
           class="saturn-trigger"
           data-saturn-trigger={index}
           data-saturn-slug={item.slug}
+          data-astro-prefetch="load"
           aria-label={item.label}
         >
           <svg
@@ -427,7 +429,7 @@ const itemsJson = JSON.stringify(
     };
 
     let resizeObserver: ResizeObserver | null = null;
-    if ('ResizeObserver' in window) {
+    if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(handleResize);
       resizeObserver.observe(root);
       if (core) resizeObserver.observe(core);

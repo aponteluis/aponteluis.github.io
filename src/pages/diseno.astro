@@ -2,18 +2,11 @@
 import MainLayout from '../layouts/MainLayout.astro';
 import TopicIntro from '../components/TopicIntro.astro';
 import SectionHeader from '../components/SectionHeader.astro';
-import MediaFrame from '../components/MediaFrame.astro';
+import LightboxFrame from '../components/LightboxFrame.astro';
 import { SITE } from '../config/site';
 import { DISENO, getOrbitItem } from '../config/topics';
-import { getMediaSrc } from '../scripts/media';
 
 const item = getOrbitItem('diseno');
-const studies = await Promise.all(
-  DISENO.studies.map(async (study) => ({
-    ...study,
-    lightboxSrc: await getMediaSrc(study.src),
-  })),
-);
 ---
 
 <MainLayout title={`${item.label} — ${SITE.title}`} description={item.description}>
@@ -23,9 +16,7 @@ const studies = await Promise.all(
     <div class="container">
       <SectionHeader title="Lorem ipsum" description="Sed do eiusmod tempor incididunt." />
       <div class="design-grid">
-        {studies.map((study, index) => {
-          const mediaUrl = study.lightboxSrc;
-          return (
+        {DISENO.studies.map((study, index) => (
           <article
             class:list={[
               'design-study',
@@ -34,26 +25,20 @@ const studies = await Promise.all(
               `reveal-delay-${Math.min(index + 1, 4)}`,
             ]}
           >
-            <div
+            <LightboxFrame
+              src={study.src}
+              alt={study.alt}
+              title={study.title}
+              meta={study.meta}
               class="topic-frame"
-              data-lightbox-src={mediaUrl}
-              data-lightbox-title={mediaUrl ? study.title : undefined}
-              data-lightbox-meta={mediaUrl ? study.meta : undefined}
-              data-lightbox-alt={mediaUrl ? study.alt : undefined}
-              role={mediaUrl ? 'button' : undefined}
-              tabindex={mediaUrl ? '0' : undefined}
-              aria-label={mediaUrl ? `Ver ${study.title}` : undefined}
-            >
-              <MediaFrame src={study.src} alt={study.alt} />
-            </div>
+            />
             <div class="design-study-head">
               <h3 class="topic-block-title">{study.title}</h3>
               <span class="topic-meta">{study.meta}</span>
             </div>
             <p class="topic-block-copy">{study.note}</p>
           </article>
-          );
-        })}
+        ))}
       </div>
     </div>
   </section>

@@ -8,6 +8,8 @@ import '../styles/topics.css';
 import { ClientRouter } from 'astro:transitions';
 import { SITE } from '../config/site';
 import { ORBIT_ITEMS } from '../config/orbit';
+import { safeJson } from '../scripts/json';
+import { validateConfig } from '../scripts/validate-config';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import CommandPalette from '../components/CommandPalette.astro';
@@ -43,8 +45,10 @@ const currentSlug = Astro.url.pathname.replace(/^\/+|\/+$/g, '');
 const currentTopic = !isHome && currentSlug
   ? ORBIT_ITEMS.find((entry) => entry.slug === currentSlug)
   : undefined;
+validateConfig();
+
 const crumb = !isHome ? (crumbProp ?? currentTopic?.label) : undefined;
-const topicSlugsJson = JSON.stringify(ORBIT_ITEMS.map((entry) => entry.slug));
+const topicSlugsJson = safeJson(ORBIT_ITEMS.map((entry) => entry.slug));
 ---
 
 <!doctype html>
@@ -270,7 +274,7 @@ const topicSlugsJson = JSON.stringify(ORBIT_ITEMS.map((entry) => entry.slug));
         };
 
         if (root.classList.contains('intro-lock')) {
-          const lastIntroEl = document.querySelector<HTMLElement>('.hero > :last-child');
+          const lastIntroEl = document.querySelector<HTMLElement>('.hero [data-intro-last], .hero > :last-child');
           if (lastIntroEl) {
             lastIntroEl.addEventListener('animationend', unlockScroll, { once: true, signal });
           }
@@ -343,25 +347,50 @@ const topicSlugsJson = JSON.stringify(ORBIT_ITEMS.map((entry) => entry.slug));
 
         if (!fromSlug && toIsTopic) {
           if (document.documentElement.classList.contains('intro-lock')) return;
-          const trigger = document.querySelector<HTMLAnchorElement>(`[data-saturn-slug="${toSlug}"]`);
-          const svg = trigger?.querySelector<SVGSVGElement>('.saturn-svg');
-          if (!svg || !isInViewport(svg)) return;
-
-          window.dispatchEvent(new CustomEvent('saturn:depart', { detail: { slug: toSlug } }));
-          setVtName(svg, 'topic-icon');
           pendingTopic = { mode: 'enter', slug: toSlug };
           return;
         }
 
         if (fromIsTopic && !toSlug && !prepEvent.to.hash && hasSeenIntro()) {
-          const icon = document.querySelector<SVGSVGElement>(`[data-topic-icon="${fromSlug}"]`);
-          if (!icon || !isInViewport(icon)) return;
-
-          setVtName(icon, 'topic-icon');
-          const titleText = document.querySelector<HTMLElement>('[data-topic-title-text]');
-          if (titleText) setVtName(titleText, 'topic-title');
           pendingTopic = { mode: 'leave', slug: fromSlug };
         }
+      });
+
+      document.addEventListener('astro:after-preparation', () => {
+        if (!pendingTopic) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          pendingTopic = null;
+          return;
+        }
+
+        if (pendingTopic.mode === 'enter') {
+          const trigger = document.querySelector<HTMLAnchorElement>(
+            `[data-saturn-slug="${pendingTopic.slug}"]`,
+          );
+          const svg = trigger?.querySelector<SVGSVGElement>('.saturn-svg');
+          if (!svg || !isInViewport(svg)) {
+            pendingTopic = null;
+            return;
+          }
+
+          window.dispatchEvent(
+            new CustomEvent('saturn:depart', { detail: { slug: pendingTopic.slug } }),
+          );
+          setVtName(svg, 'topic-icon');
+          return;
+        }
+
+        const icon = document.querySelector<SVGSVGElement>(
+          `[data-topic-icon="${pendingTopic.slug}"]`,
+        );
+        if (!icon || !isInViewport(icon)) {
+          pendingTopic = null;
+          return;
+        }
+
+        setVtName(icon, 'topic-icon');
+        const titleText = document.querySelector<HTMLElement>('[data-topic-title-text]');
+        if (titleText) setVtName(titleText, 'topic-title');
       });
 
       document.addEventListener('astro:before-swap', (event) => {

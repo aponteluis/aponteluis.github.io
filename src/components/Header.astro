@@ -18,7 +18,7 @@ const { isHome = false, crumb } = Astro.props;
           </svg>
         </button>
       ) : (
-        <a href="/" class="brand" aria-label="Inicio">
+        <a href="/" class="brand" data-astro-prefetch="load" aria-label="Inicio">
           <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="9.5" />
             <polygon class="brand-needle" data-compass-needle points="15.8 8.2 13.5 13.5 8.2 15.8 10.5 10.5 15.8 8.2" />

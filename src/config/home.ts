@@ -51,6 +51,9 @@ export interface ProjectItem {
   gallery?: readonly ProjectGalleryItem[];
 }
 
+export const getProjectHref = (project: Pick<ProjectItem, 'slug' | 'href'>): string =>
+  project.href ?? `/proyectos/${project.slug}/`;
+
 export {
   EXPERIENCE,
   EXPERIENCE_CATEGORY_LABELS,
@@ -102,7 +105,6 @@ export const PROJECTS: readonly ProjectItem[] = [
     title: 'Proyecto Alpha',
     summary: 'Lorem ipsum dolor sit amet, elit sed do eiusmod tempor.',
     tags: ['Lorem', 'Ipsum', 'Dolor'],
-    href: '/proyectos/proyecto-alpha',
     cover: earthImg,
     coverAlt: 'Vista previa de Proyecto Alpha',
     role: 'Lorem ipsum',
@@ -120,7 +122,6 @@ export const PROJECTS: readonly ProjectItem[] = [
     title: 'Proyecto Beta',
     summary: 'Consectetur adipiscing elit, ut enim ad minim veniam quis.',
     tags: ['Amet', 'Tempor', 'Labore'],
-    href: '/proyectos/proyecto-beta',
     role: 'Dolor sit amet',
     overview:
       'Consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.',
@@ -136,7 +137,6 @@ export const PROJECTS: readonly ProjectItem[] = [
     title: 'Proyecto Gamma',
     summary: 'Ut enim ad minim veniam, magna aliqua et dolore.',
     tags: ['Dolore', 'Magna', 'Aliqua'],
-    href: '/proyectos/proyecto-gamma',
     role: 'Consectetur elit',
     overview:
       'Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.',
@@ -152,7 +152,6 @@ export const PROJECTS: readonly ProjectItem[] = [
     title: 'Proyecto Delta',
     summary: 'Sed do eiusmod tempor, quis nostrud exercitation ullamco.',
     tags: ['Veniam', 'Nostrud', 'Ullamco'],
-    href: '/proyectos/proyecto-delta',
     role: 'Tempor labore',
     overview:
       'Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt.',

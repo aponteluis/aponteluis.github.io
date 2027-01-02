@@ -35,6 +35,7 @@ const renderCover = showCover || Boolean(cover);
   <a
     href={href}
     class:list={['project-item', 'reveal', delayClass]}
+    data-astro-prefetch={!isExternal ? 'viewport' : undefined}
     target={isExternal ? '_blank' : undefined}
     rel={isExternal ? 'noopener noreferrer' : undefined}
   >

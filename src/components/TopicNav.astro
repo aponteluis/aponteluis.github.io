@@ -1,5 +1,5 @@
 ---
-import { ORBIT_ITEMS } from '../config/orbit';
+import { ORBIT_ITEMS, getTopicHref } from '../config/orbit';
 
 interface Props {
   slug: string;
@@ -15,9 +15,10 @@ const next = currentIndex !== -1 ? ORBIT_ITEMS[(currentIndex + 1) % total] : und
 {prev && next && (
   <nav class="container topic-nav" data-topic-nav-bar aria-label="Navegación entre temas">
     <a
-      href={prev.href}
+      href={getTopicHref(prev.slug)}
       class="topic-nav-link topic-nav-link--prev"
       data-topic-dir="prev"
+      data-astro-prefetch="load"
       aria-label={`Tema anterior: ${prev.label}`}
       title={prev.label}
     >
@@ -37,9 +38,10 @@ const next = currentIndex !== -1 ? ORBIT_ITEMS[(currentIndex + 1) % total] : und
     </a>
 
     <a
-      href={next.href}
+      href={getTopicHref(next.slug)}
       class="topic-nav-link topic-nav-link--next"
       data-topic-dir="next"
+      data-astro-prefetch="load"
       aria-label={`Tema siguiente: ${next.label}`}
       title={next.label}
     >

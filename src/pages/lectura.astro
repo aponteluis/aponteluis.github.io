@@ -4,6 +4,7 @@ import TopicIntro from '../components/TopicIntro.astro';
 import SectionHeader from '../components/SectionHeader.astro';
 import { SITE } from '../config/site';
 import { LECTURA, getOrbitItem, type BookStatus } from '../config/topics';
+import { safeJson } from '../scripts/json';
 
 const item = getOrbitItem('lectura');
 
@@ -38,7 +39,7 @@ const defaultIndex = Math.max(
   shelfBooks.findIndex((book) => book.status === 'leyendo'),
 );
 const initialBook = shelfBooks[defaultIndex];
-const booksJson = JSON.stringify(
+const booksJson = safeJson(
   shelfBooks.map(({ title, author, category, year, pages, statusLabel, note, coverUrl }) => ({
     title,
     author,
